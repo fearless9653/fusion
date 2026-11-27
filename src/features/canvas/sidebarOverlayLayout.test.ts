@@ -5,6 +5,7 @@ import {
   SIDEBAR_STAGE_INSET_MIN_WIDTH_PX,
   defaultOverlayFocus,
   resolveEffectiveCollapsed,
+  shouldCollapseRightSidebarOnExport,
   sidebarLayoutTier,
   stageSidebarInsetsPx,
   workbenchSidebarLayout,
@@ -165,5 +166,15 @@ describe('workbenchSidebarLayout', () => {
       paddingLeft: 0,
       paddingRight: 0,
     })
+  })
+})
+
+describe('shouldCollapseRightSidebarOnExport', () => {
+  it('is true only on the phone overlay tier', () => {
+    expect(shouldCollapseRightSidebarOnExport(375)).toBe(true)
+    expect(shouldCollapseRightSidebarOnExport(639)).toBe(true)
+    expect(shouldCollapseRightSidebarOnExport(SIDEBAR_STAGE_INSET_MIN_WIDTH_PX)).toBe(false)
+    expect(shouldCollapseRightSidebarOnExport(800)).toBe(false)
+    expect(shouldCollapseRightSidebarOnExport(SIDEBAR_INSET_MIN_WIDTH_PX)).toBe(false)
   })
 })

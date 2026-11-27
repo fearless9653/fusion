@@ -14,6 +14,9 @@ export type { ComputeExportSizeInput, ExportSize, PrintSizePreset } from './comp
 export { coverDrawRect, drawCoverImage, renderCollage } from './renderCollage'
 export type { RenderCollageInput, RenderCollageResult, RenderImageSource } from './renderCollage'
 export {
+  CANVAS_TO_BLOB_PAINT_FRAMES,
+  CANVAS_TO_BLOB_TIMEOUT_MS,
+  DOWNLOAD_URL_REVOKE_DELAY_MS,
   canvasToBlob,
   copyBlobToClipboard,
   downloadBlob,

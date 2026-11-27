@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RotateCcw } from '@lucide/vue'
 import { useCollageStore } from '@/features/canvas'
@@ -23,6 +23,9 @@ const { t } = useI18n()
 const collage = useCollageStore()
 const registry = useImageRegistry()
 const busy = ref(false)
+const emit = defineEmits<{
+  downloadStart: []
+}>()
 
 async function ensureExportReady(): Promise<boolean> {
   if (!collage.layout) {
@@ -50,7 +53,9 @@ async function doRender(): Promise<{ blob: Blob; extension: 'jpg' | 'png' } | nu
 }
 
 async function onDownload(): Promise<void> {
+  emit('downloadStart')
   busy.value = true
+  await nextTick()
   try {
     const result = await doRender()
     if (!result) return

@@ -106,3 +106,12 @@ export function workbenchSidebarLayout(
     ...stageSidebarInsetsPx(effective.leftCollapsed, effective.rightCollapsed, tier !== 'phone'),
   }
 }
+
+/**
+ * Phone overlay (<640): collapse the right style/export sidebar when the user
+ * taps Download so the stage is uncovered and a paint is forced. Larger tiers
+ * already keep the canvas visible and should not auto-collapse.
+ */
+export function shouldCollapseRightSidebarOnExport(viewportWidth: number): boolean {
+  return sidebarLayoutTier(viewportWidth) === 'phone'
+}

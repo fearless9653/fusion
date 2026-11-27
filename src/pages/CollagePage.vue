@@ -13,6 +13,7 @@ import {
   writeSidebarCollapsed,
 } from '@/features/canvas/sidebarCollapse'
 import { useStageSidebarInsets } from '@/features/canvas/composables/useStageSidebarInsets'
+import { shouldCollapseRightSidebarOnExport } from '@/features/canvas/sidebarOverlayLayout'
 import { fillEmptyCells, imageFilesFromList, isFileDrag, useImageRegistry } from '@/features/images'
 import {
   readSelectedLayoutId,
@@ -49,6 +50,15 @@ function toggleRight(): void {
   const next = !effectiveRightCollapsed.value
   rightCollapsed.value = next
   onSidebarToggle('right', next)
+}
+
+/** Phone overlay only: uncover the stage so export canvas encoding can paint. */
+function onDownloadStart(): void {
+  if (typeof window === 'undefined') return
+  if (!shouldCollapseRightSidebarOnExport(window.innerWidth)) return
+  if (effectiveRightCollapsed.value) return
+  rightCollapsed.value = true
+  onSidebarToggle('right', true)
 }
 
 watch(leftCollapsed, (v) => writeSidebarCollapsed(SIDEBAR_LEFT_KEY, v))
@@ -169,7 +179,7 @@ async function onPageDrop(event: DragEvent): Promise<void> {
       :collapse-label="t('collage.collapseRight')"
       @toggle="toggleRight"
     >
-      <StylePanel />
+      <StylePanel @download-start="onDownloadStart" />
     </SidebarShell>
 
     <div

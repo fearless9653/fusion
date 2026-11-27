@@ -1,11 +1,70 @@
 import type { CollageStyle } from '@/entities/session'
 
-export async function canvasToBlob(
+/** Animation frames to wait after attaching the canvas so mobile browsers can paint before toBlob. */
+export const CANVAS_TO_BLOB_PAINT_FRAMES = 2
+
+/**
+ * If toBlob never calls back (known mobile hang on a detached canvas), fall back to toDataURL.
+ * Kept long enough that a legitimate large encode can finish first.
+ */
+export const CANVAS_TO_BLOB_TIMEOUT_MS = 10_000
+
+/** Delay before revoking the object URL so Safari/mobile can start the download. */
+export const DOWNLOAD_URL_REVOKE_DELAY_MS = 2_000
+
+function waitAnimationFrames(ticks: number): Promise<void> {
+  const count = Math.max(0, ticks)
+  if (count === 0) return Promise.resolve()
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0)
+      return
+    }
+    const step = (left: number): void => {
+      if (left <= 0) {
+        resolve()
+        return
+      }
+      requestAnimationFrame(() => step(left - 1))
+    }
+    step(count)
+  })
+}
+
+/** Mount the canvas so it can paint. Must not use display:none or visibility:hidden. */
+function attachPaintableCanvas(canvas: HTMLCanvasElement): () => void {
+  if (canvas.isConnected || typeof document === 'undefined' || !document.body) {
+    return () => {}
+  }
+  canvas.setAttribute('aria-hidden', 'true')
+  canvas.setAttribute('data-fusion-export-canvas', '')
+  canvas.style.position = 'fixed'
+  canvas.style.left = '0'
+  canvas.style.top = '0'
+  canvas.style.width = '1px'
+  canvas.style.height = '1px'
+  canvas.style.opacity = '0'
+  canvas.style.pointerEvents = 'none'
+  canvas.style.zIndex = '-1'
+  document.body.appendChild(canvas)
+  return () => {
+    canvas.remove()
+    canvas.removeAttribute('aria-hidden')
+    canvas.removeAttribute('data-fusion-export-canvas')
+    canvas.removeAttribute('style')
+  }
+}
+
+function nativeCanvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: string,
   quality?: number,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob !== 'function') {
+      reject(new Error('canvas.toBlob is unavailable'))
+      return
+    }
     canvas.toBlob(
       (blob) => {
         if (!blob) {
@@ -20,6 +79,79 @@ export async function canvasToBlob(
   })
 }
 
+function blobFromDataUrl(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',')
+  if (!dataUrl.startsWith('data:') || comma < 0) {
+    throw new Error('canvas.toDataURL returned an unexpected value')
+  }
+  const header = dataUrl.slice(5, comma)
+  const payload = dataUrl.slice(comma + 1)
+  const mimeType = header.split(';')[0] || 'application/octet-stream'
+  const isBase64 = /;base64/i.test(header)
+  const source = isBase64
+    ? Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
+    : new TextEncoder().encode(decodeURIComponent(payload))
+  const bytes = new Uint8Array(source.byteLength)
+  bytes.set(source)
+  return new Blob([bytes.buffer], { type: mimeType })
+}
+
+function canvasToBlobViaDataUrl(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number,
+): Blob {
+  const dataUrl = canvas.toDataURL(mimeType, quality)
+  return blobFromDataUrl(dataUrl)
+}
+
+function isToBlobFallbackError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  return (
+    err.name === 'TimeoutError' ||
+    err.message === 'canvas.toBlob returned null' ||
+    err.message === 'canvas.toBlob is unavailable'
+  )
+}
+
+export async function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number,
+  options?: { timeoutMs?: number; paintFrames?: number },
+): Promise<Blob> {
+  const timeoutMs = options?.timeoutMs ?? CANVAS_TO_BLOB_TIMEOUT_MS
+  const paintFrames = options?.paintFrames ?? CANVAS_TO_BLOB_PAINT_FRAMES
+  const detach = attachPaintableCanvas(canvas)
+  try {
+    await waitAnimationFrames(paintFrames)
+    try {
+      return await new Promise<Blob>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          const timeout = new Error(`canvas.toBlob timed out after ${timeoutMs}ms`)
+          timeout.name = 'TimeoutError'
+          reject(timeout)
+        }, timeoutMs)
+        nativeCanvasToBlob(canvas, mimeType, quality).then(
+          (blob) => {
+            clearTimeout(timer)
+            resolve(blob)
+          },
+          (err) => {
+            clearTimeout(timer)
+            reject(err)
+          },
+        )
+      })
+    } catch (err) {
+      if (!isToBlobFallbackError(err)) throw err
+      return canvasToBlobViaDataUrl(canvas, mimeType, quality)
+    }
+  } finally {
+    detach()
+  }
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -29,7 +161,9 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => {
+    URL.revokeObjectURL(url)
+  }, DOWNLOAD_URL_REVOKE_DELAY_MS)
 }
 
 /**
