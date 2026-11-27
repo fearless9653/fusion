@@ -149,6 +149,23 @@ describe('stylePersistence', () => {
     })
   })
 
+  it('parsePersistedStyle keeps previously saved spacing, borders, and fontSize', () => {
+    const parsed = parsePersistedStyle({
+      schemaVersion: 1,
+      style: {
+        ...DEFAULT_STYLE,
+        spacing: 10,
+        radius: 20,
+        borders: { top: 10, right: 10, bottom: 10, left: 10 },
+        watermark: { ...DEFAULT_STYLE.watermark, fontSize: 20 },
+      },
+    })
+    expect(parsed?.spacing).toBe(10)
+    expect(parsed?.radius).toBe(20)
+    expect(parsed?.borders).toEqual({ top: 10, right: 10, bottom: 10, left: 10 })
+    expect(parsed?.watermark.fontSize).toBe(20)
+  })
+
   it('parsePersistedStyle drops unknown registry ids (no portable blob)', () => {
     const parsed = parsePersistedStyle({
       schemaVersion: 1,

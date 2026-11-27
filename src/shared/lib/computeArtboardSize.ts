@@ -7,7 +7,7 @@
  * following the current aspect ratio.
  *
  * We do not use the 4000px export cap (QUALITY_MAX_EDGE). If the artboard were
- * 4000, today's defaults (spacing 10, borders 10, radius 20, fontSize 20) would
+ * 4000, today's defaults (spacing 12, borders 12, radius 20, fontSize 25) would
  * render ~4-5x thinner and also change export output. Preview CSS then scales
  * these artboard lengths by visibleWidth / artboardWidth; export uses
  * stylePxScale(exportWidth, artboardWidth). The visible DOM stays at the

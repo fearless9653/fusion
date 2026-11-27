@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getTemplate } from '@/entities/layout'
+import { DEFAULT_STYLE } from '@/entities/session'
 import {
   setOrientationBakeCoalesceMsForTests,
   setStylePersistDebounceMsForTests,
@@ -87,10 +88,11 @@ describe('useCollageStore', () => {
     const store = useCollageStore()
     store.setStyle({ spacing: 99, downloadQuality: 'png' })
     store.resetStyles()
-    expect(store.style.spacing).toBe(10)
-    expect(store.style.radius).toBe(20)
-    expect(store.style.borders).toEqual({ top: 10, right: 10, bottom: 10, left: 10 })
-    expect(store.style.downloadQuality).toBe('high-jpg')
+    expect(store.style.spacing).toBe(DEFAULT_STYLE.spacing)
+    expect(store.style.radius).toBe(DEFAULT_STYLE.radius)
+    expect(store.style.borders).toEqual({ ...DEFAULT_STYLE.borders })
+    expect(store.style.watermark.fontSize).toBe(DEFAULT_STYLE.watermark.fontSize)
+    expect(store.style.downloadQuality).toBe(DEFAULT_STYLE.downloadQuality)
 
     expect(() =>
       store.applyCustomLayout({
