@@ -7,6 +7,7 @@ import { useCellPointerInteractions } from '@/features/canvas/composables/useCel
 import { useWatermarkPreview } from '@/features/canvas/composables/useWatermarkPreview'
 import { WATERMARK_FONT_FAMILY } from '@/features/watermark'
 import { useCollageStore } from '@/features/canvas'
+import { emptyCellPlusSize } from '@/features/canvas/emptyCellPlusSize'
 import {
   assignImagesFromIndex,
   imageFilesFromList,
@@ -59,6 +60,16 @@ const previewBorders = computed(() => {
 const previewWatermarkFontPx = computed(
   () => style.value.watermark.fontSize * previewCssScaleValue.value,
 )
+
+const emptyCellPlus = computed(() => emptyCellPlusSize(previewCssScaleValue.value))
+const emptyCellPlusHitStyle = computed(() => ({
+  width: `min(${emptyCellPlus.value.hitPx}px, 100cqmin)`,
+  height: `min(${emptyCellPlus.value.hitPx}px, 100cqmin)`,
+}))
+const emptyCellPlusIconStyle = computed(() => ({
+  width: `min(${emptyCellPlus.value.iconPx}px, 40cqmin)`,
+  height: `min(${emptyCellPlus.value.iconPx}px, 40cqmin)`,
+}))
 
 const artboardSize = computed(() => collage.previewFrameSize)
 
@@ -350,14 +361,16 @@ onUnmounted(() => {
                 >
                   <!-- Explicit stroke; title only on icon so blank cell area has no tooltip -->
                   <div
-                    class="pointer-events-auto"
+                    class="pointer-events-auto flex items-center justify-center"
+                    :style="emptyCellPlusHitStyle"
                     :title="t('collage.emptyCellAdd')"
                     :aria-label="t('collage.emptyCellAdd')"
                     role="img"
                   >
                     <svg
-                      width="48"
-                      height="48"
+                      :width="emptyCellPlus.iconPx"
+                      :height="emptyCellPlus.iconPx"
+                      :style="emptyCellPlusIconStyle"
                       viewBox="0 0 24 24"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
