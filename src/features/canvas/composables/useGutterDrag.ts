@@ -29,8 +29,16 @@ export function useGutterDrag(options: {
   style: ComputedRef<CollageStyle>
   gridEl: Ref<HTMLElement | null>
   gridBox: Ref<{ width: number; height: number }>
+  /** visibleWidth / artboardWidth; gap is measured in live CSS pixels. */
+  cssScale?: ComputedRef<number> | Ref<number>
 }) {
-  const { collage, layout, style, gridEl, gridBox } = options
+  const { collage, layout, style, gridEl, gridBox, cssScale } = options
+
+  function cssGap(): number {
+    const scale = cssScale?.value
+    const s = typeof scale === 'number' && Number.isFinite(scale) && scale > 0 ? scale : 1
+    return Math.max(0, style.value.spacing) * s
+  }
 
   const liveRowFractions = ref<number[] | null>(null)
   const liveColFractions = ref<number[] | null>(null)
@@ -59,7 +67,7 @@ export function useGutterDrag(options: {
   const measuredGutters = computed((): GutterOverlay[] => {
     const lay = layout.value
     if (!lay) return []
-    const gap = Math.max(0, style.value.spacing)
+    const gap = cssGap()
     const w = gridBox.value.width
     const h = gridBox.value.height
     if (w <= 0 || h <= 0) return []
@@ -129,7 +137,7 @@ export function useGutterDrag(options: {
   function onGutterPointerMove(event: PointerEvent): boolean {
     if (!gutterDrag.value || !gridEl.value) return false
     const { axis, gutterIndex, startClient, origin } = gutterDrag.value
-    const gap = Math.max(0, style.value.spacing)
+    const gap = cssGap()
     const el = gridEl.value
     const client = axis === 'col' ? event.clientX : event.clientY
     const deltaPx = client - startClient

@@ -26,9 +26,10 @@ export type RenderCollageInput = {
   rowFractions?: number[]
   colFractions?: number[]
   /**
-   * On-screen collage frame size in CSS pixels (from CollageCanvas).
+   * Stable artboard size in style-coordinate pixels (`computeArtboardSize`).
    * When set, spacing / radius / borders / watermark fontSize are scaled by
-   * exportWidth / previewWidth so export matches the preview look.
+   * exportWidth / artboardWidth so export matches the artboard look and does
+   * not depend on the window-fitted preview size.
    */
   previewSize?: { width: number; height: number } | null
 }
@@ -174,8 +175,8 @@ export function renderCollage(input: RenderCollageInput): RenderCollageResult {
   }
 
   const { rows, cols } = layout.grid
-  const previewW = input.previewSize?.width ?? 0
-  const pxScale = stylePxScale(size.width, previewW)
+  const artboardW = input.previewSize?.width ?? 0
+  const pxScale = stylePxScale(size.width, artboardW)
   const scaled = scaleStyleLengths(style, pxScale)
   const borders = scaled.borders
   const padL = borders.left

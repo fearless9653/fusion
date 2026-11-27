@@ -1,19 +1,22 @@
 /**
- * Map preview-frame style pixels (spacing / radius / borders) onto export pixels.
- * Preview CSS uses the same numeric values as session style; export canvases are
- * much larger, so we scale by exportWidth / previewWidth.
+ * Map artboard-space style pixels (spacing / radius / borders / watermark fontSize)
+ * onto export pixels.
+ *
+ * Session style values are authored in the stable artboard coordinate space
+ * (ARTBOARD_LONG_EDGE, typically 1000 on the long side). Export canvases are
+ * larger, so we scale by exportWidth / artboardWidth. Do not pass the live
+ * window-fitted preview width — that made export appearance follow the window.
  */
-
-export function stylePxScale(exportWidth: number, previewWidth: number): number {
+export function stylePxScale(exportWidth: number, artboardWidth: number): number {
   if (
     !(exportWidth > 0) ||
-    !(previewWidth > 0) ||
+    !(artboardWidth > 0) ||
     !Number.isFinite(exportWidth) ||
-    !Number.isFinite(previewWidth)
+    !Number.isFinite(artboardWidth)
   ) {
     return 1
   }
-  return exportWidth / previewWidth
+  return exportWidth / artboardWidth
 }
 
 export function scaleStyleLengths(

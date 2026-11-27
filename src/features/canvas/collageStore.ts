@@ -46,7 +46,7 @@ import {
 import type { HistoryStack } from '@/entities/session'
 import { i18n } from '@/app/plugins/i18n'
 import { useImageRegistry } from '@/features/images'
-import { normalizeFractions, redistributeAdjacent } from '@/shared/lib'
+import { computeArtboardSize, normalizeFractions, redistributeAdjacent } from '@/shared/lib'
 import { showToast } from '@/shared/ui'
 import { rememberAppliedCustomLayout } from './customLayoutRegistry'
 import { writeSelectedLayoutId } from './layoutSelectionStorage'
@@ -153,9 +153,6 @@ export const useCollageStore = defineStore('collage', () => {
     createHistoryStack(createDefaultSessionState()),
   )
 
-  /** On-screen collage frame CSS px (not in undo history). Used to scale export style. */
-  const previewFrameSize = ref<{ width: number; height: number }>({ width: 0, height: 0 })
-
   /** Serialize orientation bakes so rapid clicks do not race. */
   let bakeChain: Promise<void> = Promise.resolve()
 
@@ -228,16 +225,17 @@ export const useCollageStore = defineStore('collage', () => {
     return cells.some((c) => c.imageId === bakeId)
   }
 
-  function setPreviewFrameSize(width: number, height: number): void {
-    const w = Math.max(0, width)
-    const h = Math.max(0, height)
-    if (previewFrameSize.value.width === w && previewFrameSize.value.height === h) return
-    previewFrameSize.value = { width: w, height: h }
-  }
-
   const session = computed(() => history.value.present)
   const layout = computed(() => session.value.layout)
   const style = computed(() => session.value.style)
+  /**
+   * Stable artboard size in style-coordinate pixels (not in undo history).
+   * Style lengths are authored in this space; export scales by exportWidth / artboardWidth.
+   * This is not the on-screen contain-fitted box.
+   */
+  const previewFrameSize = computed(() =>
+    computeArtboardSize(style.value.aspectRatio.width, style.value.aspectRatio.height),
+  )
   const cellImages = computed(() => session.value.cellImages)
   const rowFractions = computed(() => session.value.rowFractions)
   const colFractions = computed(() => session.value.colFractions)
@@ -842,7 +840,6 @@ export const useCollageStore = defineStore('collage', () => {
   return {
     session,
     previewFrameSize,
-    setPreviewFrameSize,
     layout,
     style,
     cellImages,

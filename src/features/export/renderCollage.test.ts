@@ -139,7 +139,7 @@ describe('coverDrawRect / scale', () => {
 })
 
 describe('renderCollage style scale', () => {
-  it('scales spacing with previewSize (exportWidth / previewWidth)', () => {
+  it('scales spacing with previewSize (exportWidth / artboardWidth)', () => {
     const ctx = mockCtx()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       ctx as unknown as CanvasRenderingContext2D,
@@ -153,7 +153,7 @@ describe('renderCollage style scale', () => {
       radius: 0,
       borders: { top: 0, right: 0, bottom: 0, left: 0 },
     }
-    // medium-jpg square → 2000×2000; preview 500 → scale 4 → gap 40
+    // medium-jpg square → 2000×2000; artboard 500 → scale 4 → gap 40
     // equal cols: usable = 2000 - 40 = 1960; each cell 980
     renderCollage({
       layout,
@@ -170,7 +170,7 @@ describe('renderCollage style scale', () => {
 })
 
 describe('renderCollage watermark fontSize scale', () => {
-  it('scales watermark fontSize with previewSize (exportWidth / previewWidth)', () => {
+  it('scales watermark fontSize with previewSize (exportWidth / artboardWidth)', () => {
     const ctx = mockCtx()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       ctx as unknown as CanvasRenderingContext2D,
@@ -194,7 +194,7 @@ describe('renderCollage watermark fontSize scale', () => {
         position: 'center' as const,
       },
     }
-    // medium-jpg square → 2000×2000; preview 500 → scale 4 → fontSize 80
+    // medium-jpg square → 2000×2000; artboard 500 → scale 4 → fontSize 80
     renderCollage({
       layout,
       style,

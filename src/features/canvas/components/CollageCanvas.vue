@@ -13,7 +13,7 @@ import {
   isFileDrag,
   useImageRegistry,
 } from '@/features/images'
-import { fitAspectRect, fractionsToCssTemplate } from '@/shared/lib'
+import { fitAspectRect, fractionsToCssTemplate, previewCssScale } from '@/shared/lib'
 import { showToast } from '@/shared/ui'
 
 const { t } = useI18n()
@@ -31,7 +31,45 @@ let gridObserver: ResizeObserver | null = null
 const layout = computed(() => collage.layout)
 const style = computed(() => collage.style)
 
-const gutter = useGutterDrag({ collage, layout, style, gridEl, gridBox })
+/** Pixel size that preserves aspect and fits the stage (contain). */
+const canvasSize = computed(() => {
+  const { width, height } = style.value.aspectRatio
+  return fitAspectRect(stageSize.value.width, stageSize.value.height, width, height)
+})
+
+/** visibleWidth / artboardWidth; style CSS px are artboard lengths times this scale. */
+const previewCssScaleValue = computed(() =>
+  previewCssScale(canvasSize.value.width, collage.previewFrameSize.width),
+)
+
+const previewSpacingPx = computed(() =>
+  Math.max(0, style.value.spacing * previewCssScaleValue.value),
+)
+const previewRadiusPx = computed(() => Math.max(0, style.value.radius * previewCssScaleValue.value))
+const previewBorders = computed(() => {
+  const s = previewCssScaleValue.value
+  const b = style.value.borders
+  return {
+    top: Math.max(0, b.top * s),
+    right: Math.max(0, b.right * s),
+    bottom: Math.max(0, b.bottom * s),
+    left: Math.max(0, b.left * s),
+  }
+})
+const previewWatermarkFontPx = computed(
+  () => style.value.watermark.fontSize * previewCssScaleValue.value,
+)
+
+const artboardSize = computed(() => collage.previewFrameSize)
+
+const gutter = useGutterDrag({
+  collage,
+  layout,
+  style,
+  gridEl,
+  gridBox,
+  cssScale: previewCssScaleValue,
+})
 const {
   gutterDrag,
   displayRowFractions,
@@ -84,21 +122,7 @@ const bgImageUrl = computed(() => {
   return registry.get(id)?.objectUrl ?? null
 })
 
-/** Pixel size that preserves aspect and fits the stage (contain). */
-const canvasSize = computed(() => {
-  const { width, height } = style.value.aspectRatio
-  return fitAspectRect(stageSize.value.width, stageSize.value.height, width, height)
-})
-
-watch(
-  canvasSize,
-  (size) => {
-    collage.setPreviewFrameSize(size.width, size.height)
-  },
-  { immediate: true },
-)
-
-const watermarkPreview = useWatermarkPreview(style, canvasSize)
+const watermarkPreview = useWatermarkPreview(style, artboardSize, previewCssScaleValue)
 
 const canvasBoxStyle = computed(() => {
   const { width, height } = canvasSize.value
@@ -120,7 +144,7 @@ const canvasBoxStyle = computed(() => {
 const gridTemplateStyle = computed(() => ({
   gridTemplateRows: fractionsToCssTemplate(displayRowFractions.value),
   gridTemplateColumns: fractionsToCssTemplate(displayColFractions.value),
-  gap: `${style.value.spacing}px`,
+  gap: `${previewSpacingPx.value}px`,
 }))
 
 function cellGridStyle(cell: { row: number; col: number; rowSpan: number; colSpan: number }) {
@@ -288,7 +312,7 @@ onUnmounted(() => {
         <div
           class="absolute inset-0"
           :style="{
-            padding: `${style.borders.top}px ${style.borders.right}px ${style.borders.bottom}px ${style.borders.left}px`,
+            padding: `${previewBorders.top}px ${previewBorders.right}px ${previewBorders.bottom}px ${previewBorders.left}px`,
           }"
         >
           <div class="relative h-full w-full">
@@ -301,7 +325,7 @@ onUnmounted(() => {
                 :data-cell-index="index"
                 :style="{
                   ...cellGridStyle(cell),
-                  borderRadius: `${style.radius}px`,
+                  borderRadius: `${previewRadiusPx}px`,
                 }"
                 @click.stop="onCellClick(index)"
                 @pointerdown="onPointerDown($event, index)"
@@ -416,7 +440,7 @@ onUnmounted(() => {
               opacity: style.watermark.opacity,
               transform: `rotate(${style.watermark.rotation}deg)`,
               fontFamily: WATERMARK_FONT_FAMILY,
-              fontSize: `${style.watermark.fontSize}px`,
+              fontSize: `${previewWatermarkFontPx}px`,
               color: '#000',
             }"
           >
@@ -444,7 +468,7 @@ onUnmounted(() => {
                 top: `${item.y}px`,
                 transform: `translate(-50%, -50%) rotate(${style.watermark.rotation}deg)`,
                 fontFamily: WATERMARK_FONT_FAMILY,
-                fontSize: `${style.watermark.fontSize}px`,
+                fontSize: `${previewWatermarkFontPx}px`,
                 opacity: style.watermark.opacity,
                 color: '#000',
               }"

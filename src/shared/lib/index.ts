@@ -7,6 +7,7 @@ export {
   utf8ByteLength,
 } from './boundaryLimits'
 export { fitAspectRect } from './fitAspectRect'
+export { ARTBOARD_LONG_EDGE, computeArtboardSize, previewCssScale } from './computeArtboardSize'
 export {
   DEFAULT_MIN_FRACTION,
   cellRectFromFractions,
