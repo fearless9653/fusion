@@ -17,7 +17,7 @@ Photos never leave your device. There is no account, no upload API, and no cloud
 
 ### Collage workspace (`/`)
 
-- Built-in layout catalog with favorites; overlay sidebars (stage insets at ≥1024px width)
+- Built-in layout catalog with favorites; overlay sidebars (≥1024px both may stay open with stage insets; 640–1023px at most one open with a stage inset; <640px at most one open, covering the canvas)
 - Fill cells via file picker or drag-and-drop; clear one cell or all images
 - Per-cell pan / zoom, rotate & flip (eager bitmap bake in a Web Worker), drag to swap cells
 - Drag shared gutters to resize tracks without changing image count

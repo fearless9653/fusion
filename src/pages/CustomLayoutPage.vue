@@ -19,14 +19,19 @@ const editor = useLayoutEditorStore()
 
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
-const { stageInsetStyle } = useStageSidebarInsets(leftCollapsed, rightCollapsed)
+const { stageInsetStyle, effectiveLeftCollapsed, effectiveRightCollapsed, onSidebarToggle } =
+  useStageSidebarInsets(leftCollapsed, rightCollapsed)
 
 function toggleLeft(): void {
-  leftCollapsed.value = !leftCollapsed.value
+  const next = !effectiveLeftCollapsed.value
+  leftCollapsed.value = next
+  onSidebarToggle('left', next)
 }
 
 function toggleRight(): void {
-  rightCollapsed.value = !rightCollapsed.value
+  const next = !effectiveRightCollapsed.value
+  rightCollapsed.value = next
+  onSidebarToggle('right', next)
 }
 
 watch(leftCollapsed, (v) => writeSidebarCollapsed(EDITOR_SIDEBAR_LEFT_KEY, v))
@@ -43,7 +48,7 @@ onMounted(() => {
   <div
     class="relative h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-surface-muted shadow-sm"
   >
-    <!-- Full-bleed stage underlay; ≥1024 insets track expanded sidebars. -->
+    <!-- Full-bleed stage underlay; insets track visible expanded sidebars. -->
     <section
       class="absolute inset-0 z-0 min-h-0 min-w-0 overflow-y-auto bg-border-muted/80 py-3 transition-[padding] duration-200 ease-out"
       :style="stageInsetStyle"
@@ -53,7 +58,7 @@ onMounted(() => {
 
     <SidebarShell
       side="left"
-      :collapsed="leftCollapsed"
+      :collapsed="effectiveLeftCollapsed"
       :expand-label="t('collage.expandLeft')"
       :collapse-label="t('collage.collapseLeft')"
       @toggle="toggleLeft"
@@ -65,7 +70,7 @@ onMounted(() => {
 
     <SidebarShell
       side="right"
-      :collapsed="rightCollapsed"
+      :collapsed="effectiveRightCollapsed"
       :expand-label="t('collage.expandRight')"
       :collapse-label="t('collage.collapseRight')"
       @toggle="toggleRight"

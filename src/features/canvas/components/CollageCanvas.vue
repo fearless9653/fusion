@@ -305,7 +305,7 @@ onUnmounted(() => {
     </div>
     <div
       ref="stageEl"
-      class="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 py-6"
+      class="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 py-3"
       @click="clearCellSelection"
     >
       <div v-if="layout" class="relative shadow-lg" :style="canvasBoxStyle">
