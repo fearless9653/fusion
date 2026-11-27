@@ -22,7 +22,9 @@ export {
   downloadBlob,
   exportFilename,
   jpegQualityFor,
+  prefersImmediateCanvasEncode,
 } from './exportIo'
+export type { CanvasToBlobOptions } from './exportIo'
 export { buildRenderImages } from './buildRenderImages'
 export { loadImageElement } from './loadImageElement'
 export { scaleStyleLengths, stylePxScale } from './styleScale'
