@@ -1,106 +1,7 @@
 import type { CollageStyle } from '@/entities/session'
 
-/** Animation frames to wait after attaching the canvas so desktop browsers can paint before toBlob. */
-export const CANVAS_TO_BLOB_PAINT_FRAMES = 2
-
-/**
- * Desktop safety net: if toBlob never calls back, fall back to toDataURL.
- * Must not be used as the normal mobile path — phones often never get the callback.
- */
-export const CANVAS_TO_BLOB_TIMEOUT_MS = 10_000
-
 /** Delay before revoking the object URL so Safari/mobile can start the download. */
 export const DOWNLOAD_URL_REVOKE_DELAY_MS = 2_000
-
-export type CanvasToBlobOptions = {
-  timeoutMs?: number
-  paintFrames?: number
-  /**
-   * When true, skip HTMLCanvasElement.toBlob (known to hang on phones).
-   * When omitted, auto-detected from the primary pointer (`pointer: coarse`).
-   */
-  immediateEncode?: boolean
-}
-
-/**
- * True when the primary pointer is coarse (typical phones). Desktop mice stay
- * on the HTMLCanvasElement.toBlob path. Landscape phones are still coarse, so
- * this is more reliable than a <640 width breakpoint.
- */
-export function prefersImmediateCanvasEncode(
-  media: { matchMedia?: (query: string) => MediaQueryList } | null = globalThis,
-): boolean {
-  const matchMedia = media?.matchMedia
-  if (typeof matchMedia !== 'function') return false
-  return matchMedia('(pointer: coarse)').matches
-}
-
-function waitAnimationFrames(ticks: number): Promise<void> {
-  const count = Math.max(0, ticks)
-  if (count === 0) return Promise.resolve()
-  return new Promise((resolve) => {
-    if (typeof requestAnimationFrame !== 'function') {
-      setTimeout(resolve, 0)
-      return
-    }
-    const step = (left: number): void => {
-      if (left <= 0) {
-        resolve()
-        return
-      }
-      requestAnimationFrame(() => step(left - 1))
-    }
-    step(count)
-  })
-}
-
-/** Mount the canvas so it can paint. Must not use display:none or visibility:hidden. */
-function attachPaintableCanvas(canvas: HTMLCanvasElement): () => void {
-  if (canvas.isConnected || typeof document === 'undefined' || !document.body) {
-    return () => {}
-  }
-  canvas.setAttribute('aria-hidden', 'true')
-  canvas.setAttribute('data-fusion-export-canvas', '')
-  canvas.style.position = 'fixed'
-  canvas.style.left = '0'
-  canvas.style.top = '0'
-  canvas.style.width = '1px'
-  canvas.style.height = '1px'
-  canvas.style.opacity = '0'
-  canvas.style.pointerEvents = 'none'
-  canvas.style.zIndex = '-1'
-  document.body.appendChild(canvas)
-  return () => {
-    canvas.remove()
-    canvas.removeAttribute('aria-hidden')
-    canvas.removeAttribute('data-fusion-export-canvas')
-    canvas.removeAttribute('style')
-  }
-}
-
-function nativeCanvasToBlob(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality?: number,
-): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    if (typeof canvas.toBlob !== 'function') {
-      reject(new Error('canvas.toBlob is unavailable'))
-      return
-    }
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error('canvas.toBlob returned null'))
-          return
-        }
-        resolve(blob)
-      },
-      mimeType,
-      quality,
-    )
-  })
-}
 
 function blobFromDataUrl(dataUrl: string): Blob {
   const comma = dataUrl.indexOf(',')
@@ -136,6 +37,7 @@ async function canvasToBlobViaOffscreen(
   if (typeof OffscreenCanvas !== 'function') {
     throw new Error('OffscreenCanvas is unavailable')
   }
+  // Copy pixels — the source already has a 2D context, so transferControlToOffscreen cannot be used.
   const offscreen = new OffscreenCanvas(canvas.width, canvas.height)
   if (typeof offscreen.convertToBlob !== 'function') {
     throw new Error('OffscreenCanvas.convertToBlob is unavailable')
@@ -148,8 +50,12 @@ async function canvasToBlobViaOffscreen(
   return offscreen.convertToBlob(encode)
 }
 
-/** Phone path: never wait on HTMLCanvasElement.toBlob, which often never calls back. */
-async function canvasToBlobImmediate(
+/**
+ * Encode a drawn canvas to a Blob.
+ * Never uses HTMLCanvasElement.toBlob (known to hang ~10s on some phones).
+ * Prefers OffscreenCanvas.convertToBlob; falls back immediately to toDataURL.
+ */
+export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: string,
   quality?: number,
@@ -158,67 +64,6 @@ async function canvasToBlobImmediate(
     return await canvasToBlobViaOffscreen(canvas, mimeType, quality)
   } catch {
     return canvasToBlobViaDataUrl(canvas, mimeType, quality)
-  }
-}
-
-function isToBlobFallbackError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false
-  return (
-    err.name === 'TimeoutError' ||
-    err.message === 'canvas.toBlob returned null' ||
-    err.message === 'canvas.toBlob is unavailable'
-  )
-}
-
-async function canvasToBlobWithTimeout(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality: number | undefined,
-  timeoutMs: number,
-): Promise<Blob> {
-  return new Promise<Blob>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      const timeout = new Error(`canvas.toBlob timed out after ${timeoutMs}ms`)
-      timeout.name = 'TimeoutError'
-      reject(timeout)
-    }, timeoutMs)
-    nativeCanvasToBlob(canvas, mimeType, quality).then(
-      (blob) => {
-        clearTimeout(timer)
-        resolve(blob)
-      },
-      (err) => {
-        clearTimeout(timer)
-        reject(err)
-      },
-    )
-  })
-}
-
-export async function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality?: number,
-  options?: CanvasToBlobOptions,
-): Promise<Blob> {
-  const immediate = options?.immediateEncode ?? prefersImmediateCanvasEncode()
-  if (immediate) {
-    return canvasToBlobImmediate(canvas, mimeType, quality)
-  }
-
-  const timeoutMs = options?.timeoutMs ?? CANVAS_TO_BLOB_TIMEOUT_MS
-  const paintFrames = options?.paintFrames ?? CANVAS_TO_BLOB_PAINT_FRAMES
-  const detach = attachPaintableCanvas(canvas)
-  try {
-    await waitAnimationFrames(paintFrames)
-    try {
-      return await canvasToBlobWithTimeout(canvas, mimeType, quality, timeoutMs)
-    } catch (err) {
-      if (!isToBlobFallbackError(err)) throw err
-      return canvasToBlobViaDataUrl(canvas, mimeType, quality)
-    }
-  } finally {
-    detach()
   }
 }
 
