@@ -19,6 +19,7 @@ Photos never leave your device. There is no account, no upload API, and no cloud
 
 - Built-in layout catalog with favorites; overlay sidebars (≥1024px both may stay open with stage insets; 640–1023px at most one open with a stage inset; <640px at most one open, covering the canvas)
 - Fill cells via file picker or drag-and-drop; clear one cell or all images
+- Workspace zoom and pan (fit-to-window by default, with a little padding): zoom the board so a 20×20 grid or a tall 20×1 strip can be inspected at a usable cell size. Ctrl/⌘ + / − or Ctrl/⌘ + scroll (and trackpad pinch) zoom the workspace; Ctrl/⌘ + 0 fits the board when the browser itself is at 100% (if the page is zoomed, Ctrl/⌘ + 0 still restores browser zoom). Scroll pans the board when it overflows and no cell is selected; a selected cell still zooms that photo. Drag an image to pan inside its cell; drag the mat or empty stage to move the board. Zoom out / percentage / zoom in sit at the bottom-left of the stage (hidden at 100% fit, revealed on hover of that corner or whenever the board is zoomed; always visible on touch). Clicking the percentage fits to window.
 - Per-cell pan / zoom, rotate & flip (eager bitmap bake in a Web Worker), drag to swap cells
 - Drag shared gutters to resize tracks without changing image count
 - Style: spacing, corner radius, per-side borders, background color or image

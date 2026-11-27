@@ -31,8 +31,13 @@ export function useGutterDrag(options: {
   gridBox: Ref<{ width: number; height: number }>
   /** visibleWidth / artboardWidth; gap is measured in live CSS pixels. */
   cssScale?: ComputedRef<number> | Ref<number>
+  /**
+   * Workspace camera scale. Pointer deltas are in screen pixels; divide by
+   * this so gutter resize still matches the untransformed grid box.
+   */
+  pointerScale?: ComputedRef<number> | Ref<number>
 }) {
-  const { collage, layout, style, gridEl, gridBox, cssScale } = options
+  const { collage, layout, style, gridEl, gridBox, cssScale, pointerScale } = options
 
   function cssGap(): number {
     const scale = cssScale?.value
@@ -140,7 +145,10 @@ export function useGutterDrag(options: {
     const gap = cssGap()
     const el = gridEl.value
     const client = axis === 'col' ? event.clientX : event.clientY
-    const deltaPx = client - startClient
+    const rawScale = pointerScale?.value
+    const scale =
+      typeof rawScale === 'number' && Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1
+    const deltaPx = (client - startClient) / scale
     const sum = origin.reduce((a, b) => a + b, 0) || 1
     const axisPx = axis === 'col' ? el.clientWidth : el.clientHeight
     const usable = Math.max(1, axisPx - gap * Math.max(0, origin.length - 1))

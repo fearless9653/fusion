@@ -33,6 +33,7 @@ const asideClass = computed(() => {
 <template>
   <!-- Absolute overlay: sits above the stage; CollapseEar stays pointer-events-auto. -->
   <aside
+    data-fusion-sidebar
     class="pointer-events-none absolute inset-y-0 z-20 flex min-h-0 flex-col overflow-visible bg-surface transition-[width] duration-200 ease-out"
     :class="asideClass"
   >
