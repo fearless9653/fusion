@@ -20,51 +20,19 @@ function blobFromDataUrl(dataUrl: string): Blob {
   return new Blob([bytes.buffer], { type: mimeType })
 }
 
-function canvasToBlobViaDataUrl(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality?: number,
-): Blob {
-  const dataUrl = canvas.toDataURL(mimeType, quality)
-  return blobFromDataUrl(dataUrl)
-}
-
-async function canvasToBlobViaOffscreen(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality?: number,
-): Promise<Blob> {
-  if (typeof OffscreenCanvas !== 'function') {
-    throw new Error('OffscreenCanvas is unavailable')
-  }
-  // Copy pixels — the source already has a 2D context, so transferControlToOffscreen cannot be used.
-  const offscreen = new OffscreenCanvas(canvas.width, canvas.height)
-  if (typeof offscreen.convertToBlob !== 'function') {
-    throw new Error('OffscreenCanvas.convertToBlob is unavailable')
-  }
-  const ctx = offscreen.getContext('2d')
-  if (!ctx) throw new Error('OffscreenCanvas 2D context unavailable')
-  ctx.drawImage(canvas, 0, 0)
-  const encode: ImageEncodeOptions = { type: mimeType }
-  if (quality !== undefined) encode.quality = quality
-  return offscreen.convertToBlob(encode)
-}
-
 /**
  * Encode a drawn canvas to a Blob.
- * Never uses HTMLCanvasElement.toBlob (known to hang ~10s on some phones).
- * Prefers OffscreenCanvas.convertToBlob; falls back immediately to toDataURL.
+ * Uses synchronous canvas.toDataURL so mobile browsers cannot defer the
+ * callback until a later touch / ~10s paint flush (unlike toBlob / convertToBlob).
+ * Kept async so existing callers can still await it.
  */
 export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: string,
   quality?: number,
 ): Promise<Blob> {
-  try {
-    return await canvasToBlobViaOffscreen(canvas, mimeType, quality)
-  } catch {
-    return canvasToBlobViaDataUrl(canvas, mimeType, quality)
-  }
+  const dataUrl = canvas.toDataURL(mimeType, quality)
+  return blobFromDataUrl(dataUrl)
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
@@ -108,7 +76,7 @@ export function exportFilename(extension: 'jpg' | 'png'): string {
   return `fusion-${stamp}-${unique}.${extension}`
 }
 
-/** JPEG quality for toBlob based on downloadQuality. */
+/** JPEG quality for toDataURL / encode based on downloadQuality. */
 export function jpegQualityFor(style: CollageStyle): number | undefined {
   if (style.downloadQuality === 'png') return undefined
   return style.downloadQuality === 'medium-jpg' ? 0.82 : 0.92
