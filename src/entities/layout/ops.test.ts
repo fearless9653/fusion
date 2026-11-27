@@ -6,6 +6,7 @@ import {
   cellsOverlap,
   createEmptyGridCells,
   createUnitGridCells,
+  flipCellsHorizontal,
   inBounds,
   isFullCoverage,
   moveCell,
@@ -110,6 +111,47 @@ describe('cell ops', () => {
   })
 })
 
+describe('flipCellsHorizontal', () => {
+  it('mirrors a left-side wide cell to the right and sorts row-major', () => {
+    const grid: LayoutGrid = { rows: 2, cols: 4 }
+    const cells: LayoutCell[] = [
+      { row: 0, col: 0, rowSpan: 1, colSpan: 2 },
+      { row: 0, col: 2, rowSpan: 1, colSpan: 1 },
+      { row: 0, col: 3, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 0, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 1, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 2, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 3, rowSpan: 1, colSpan: 1 },
+    ]
+    expect(flipCellsHorizontal(grid, cells)).toEqual([
+      { row: 0, col: 0, rowSpan: 1, colSpan: 1 },
+      { row: 0, col: 1, rowSpan: 1, colSpan: 1 },
+      { row: 0, col: 2, rowSpan: 1, colSpan: 2 },
+      { row: 1, col: 0, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 1, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 2, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 3, rowSpan: 1, colSpan: 1 },
+    ])
+  })
+
+  it('is its own inverse after sorting', () => {
+    const grid: LayoutGrid = { rows: 5, cols: 4 }
+    const cells: LayoutCell[] = [
+      { row: 0, col: 0, rowSpan: 1, colSpan: 2 },
+      { row: 0, col: 2, rowSpan: 1, colSpan: 2 },
+      { row: 1, col: 0, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 1, rowSpan: 1, colSpan: 1 },
+      { row: 1, col: 2, rowSpan: 2, colSpan: 2 },
+      { row: 2, col: 0, rowSpan: 1, colSpan: 1 },
+      { row: 2, col: 1, rowSpan: 1, colSpan: 1 },
+    ]
+    const once = flipCellsHorizontal(grid, cells)
+    expect(flipCellsHorizontal(grid, once)).toEqual(
+      [...cells].sort((a, b) => a.row - b.row || a.col - b.col),
+    )
+  })
+})
+
 describe('templates', () => {
   it('lists 135 built-in templates with full coverage', async () => {
     resetBuiltinTemplates()
@@ -119,6 +161,36 @@ describe('templates', () => {
     for (const tpl of list) {
       expect(validateLayout(tpl).id).toBe(tpl.id)
       expect(isFullCoverage(tpl)).toBe(true)
+    }
+  })
+
+  it('flips the two leftover 15-image pairs into horizontal mirrors', async () => {
+    resetBuiltinTemplates()
+    await ensureTemplateCatalog()
+    const center = getTemplate('tpl_15_center_emphasis')
+    const cluster = getTemplate('tpl_15_cluster_center')
+    const mixed = getTemplate('tpl_15_mixed_frames')
+    const triple = getTemplate('tpl_15_triple_focus')
+    expect(center).toBeDefined()
+    expect(cluster).toBeDefined()
+    expect(mixed).toBeDefined()
+    expect(triple).toBeDefined()
+    expect(flipCellsHorizontal(center!.grid, center!.cells)).toEqual(cluster!.cells)
+    expect(flipCellsHorizontal(mixed!.grid, mixed!.cells)).toEqual(triple!.cells)
+  })
+
+  it('does not register two templates with the same grid and cell geometry', async () => {
+    resetBuiltinTemplates()
+    await ensureTemplateCatalog()
+    const seen = new Map<string, string>()
+    for (const tpl of listTemplates()) {
+      const cells = [...tpl.cells]
+        .map((c) => `${c.row},${c.col},${c.rowSpan},${c.colSpan}`)
+        .sort()
+        .join('|')
+      const key = `${tpl.grid.rows}x${tpl.grid.cols}:${cells}`
+      expect(seen.has(key), `${tpl.id} duplicates ${seen.get(key)}`).toBe(false)
+      seen.set(key, tpl.id)
     }
   })
 

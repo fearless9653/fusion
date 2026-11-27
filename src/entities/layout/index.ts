@@ -14,6 +14,7 @@ export {
   cellsOverlap,
   createEmptyGridCells,
   createUnitGridCells,
+  flipCellsHorizontal,
   inBounds,
   isFullCoverage as isFullCoveragePure,
   moveCell,

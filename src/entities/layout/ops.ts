@@ -204,3 +204,16 @@ export function withSyncedImageCount(layout: LayoutDefinition): LayoutDefinition
     grid: { ...layout.grid },
   }
 }
+
+/** Horizontal mirror: keep row and size, move each cell to `cols - col - colSpan`. */
+export function flipCellsHorizontal(
+  grid: LayoutGrid,
+  cells: ReadonlyArray<LayoutCell>,
+): LayoutCell[] {
+  return cells
+    .map((cell) => ({
+      ...cell,
+      col: grid.cols - cell.col - cell.colSpan,
+    }))
+    .sort((a, b) => a.row - b.row || a.col - b.col)
+}
