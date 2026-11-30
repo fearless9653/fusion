@@ -519,18 +519,23 @@ onUnmounted(() => {
                 v-for="g in measuredGutters"
                 :key="g.key"
                 data-gutter
-                class="pointer-events-auto absolute touch-none bg-transparent hover:bg-brand/30 active:bg-brand/30"
-                :class="
-                  gutterDrag && gutterDrag.axis === g.axis && gutterDrag.gutterIndex === g.index
-                    ? '!bg-brand/30'
-                    : ''
-                "
+                class="group pointer-events-auto absolute touch-none"
                 :style="g.style"
                 @pointerdown="onGutterPointerDown($event, g.axis, g.index)"
                 @pointermove="onPointerMove"
                 @pointerup="finishGutterDrag"
                 @pointercancel="onPointerCancel"
-              />
+              >
+                <div
+                  class="pointer-events-none absolute bg-transparent group-hover:bg-brand/30 group-active:bg-brand/30"
+                  :class="
+                    gutterDrag && gutterDrag.axis === g.axis && gutterDrag.gutterIndex === g.index
+                      ? '!bg-brand/30'
+                      : ''
+                  "
+                  :style="g.visualStyle"
+                />
+              </div>
             </div>
           </div>
         </div>

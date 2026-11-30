@@ -11,10 +11,22 @@ import { normalizeFractions, redistributeAdjacent } from '@/shared/lib'
  */
 export const GUTTER_HIT_MIN_PX = 8
 
+/**
+ * Visible highlight thickness when the grid gap is narrower than the hit target.
+ * Stays clear of cell borders at zero spacing without painting the full hit area.
+ */
+export const GUTTER_VISUAL_MIN_PX = 4
+
 /** Resolve overlay hit thickness from spacing gap — same as legacy `max(GUTTER_HIT, gap || GUTTER_HIT)`. */
 export function gutterHitPx(gap: number): number {
   const g = Math.max(0, gap)
   return Math.max(GUTTER_HIT_MIN_PX, g || GUTTER_HIT_MIN_PX)
+}
+
+/** Visible bar thickness: follows the gap, never thinner than the visible minimum, never thicker than the hit target. */
+export function gutterVisualPx(gap: number): number {
+  const g = Math.max(0, gap)
+  return Math.min(gutterHitPx(g), Math.max(GUTTER_VISUAL_MIN_PX, g))
 }
 
 type GutterOverlay = {
@@ -22,6 +34,7 @@ type GutterOverlay = {
   index: number
   key: string
   style: Record<string, string>
+  visualStyle: Record<string, string>
 }
 
 export function useGutterDrag(options: {
@@ -79,6 +92,8 @@ export function useGutterDrag(options: {
     if (w <= 0 || h <= 0) return []
 
     const hit = gutterHitPx(gap)
+    const visual = gutterVisualPx(gap)
+    const visualOffset = (hit - visual) / 2
     const segments = measureSharedGutterSegments({
       cells: lay.cells,
       rowFractions: displayRowFractions.value,
@@ -102,6 +117,12 @@ export function useGutterDrag(options: {
             width: `${hit}px`,
             cursor: 'col-resize',
           },
+          visualStyle: {
+            top: '0',
+            height: '100%',
+            left: `${visualOffset}px`,
+            width: `${visual}px`,
+          },
         }
       }
       return {
@@ -114,6 +135,12 @@ export function useGutterDrag(options: {
           top: `${seg.center - half}px`,
           height: `${hit}px`,
           cursor: 'row-resize',
+        },
+        visualStyle: {
+          left: '0',
+          width: '100%',
+          top: `${visualOffset}px`,
+          height: `${visual}px`,
         },
       }
     })
