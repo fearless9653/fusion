@@ -21,7 +21,7 @@ import {
 } from './draftStorage'
 import { defaultCustomLayoutName } from './defaultLayoutName'
 import type { LayoutEditorErrorCode } from './layoutEditorErrors'
-import { rememberAppliedCustomLayout } from '@/features/canvas/customLayoutRegistry'
+import { rememberAppliedCustomLayout } from '@/features/custom-layouts'
 import { showToastKey } from '@/shared/ui'
 import { writeCustomLayoutHandoff } from './handoff'
 import { normalizeLayoutJsonText } from './jsonText'

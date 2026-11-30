@@ -110,14 +110,16 @@ Workers Builds 应使用 **Node 22**。仓库已在 `.nvmrc`、`.node-version` �
 
 ```
 src/
-  app/          # 应用壳、路由、插件、全局样式
-  pages/        # 路由页（薄层组合）
-  features/     # canvas、layout-editor、export、images、watermark
-  entities/     # 布局 Schema、会话类型
-  shared/       # 通用 UI、工具库、Worker
+  app/          # 路由、插件、全局样式
+  pages/        # 路由页（薄层组合；通过各特征公共出口引用）
+  features/     # canvas、layout-editor、custom-layouts、export、images、watermark
+  entities/     # 布局 Schema、会话类型、间距几何
+  shared/       # 通用 UI、壳层布局、工具库、Worker
   locales/      # zh-CN、en（键需保持对等）
 public/         # favicon、PWA 图标、robots.txt、_headers（Workers 上勿放 _redirects SPA 兜底）
 ```
+
+每个 feature（以及 `shared/lib`、`shared/shell`、`shared/ui`）以 `index.ts` 作为对外出口。页面与其他特征只从这些出口导入，不引用内部路径。
 
 布局 JSON 只描述网格；样式、单元格图片与变换保存在会话状态中，不写入布局文件。
 

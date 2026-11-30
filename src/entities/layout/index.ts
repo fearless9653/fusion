@@ -34,3 +34,5 @@ export {
   resetBuiltinTemplates,
 } from './templates'
 export { tryValidateLayout, validateLayout } from './validate'
+export { measureSharedGutterSegments } from './gutterSegments'
+export type { GutterOverlaySegment } from './gutterSegments'

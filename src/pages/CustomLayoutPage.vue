@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LayoutEditorSettings from '@/features/layout-editor/components/LayoutEditorSettings.vue'
-import LayoutGridEditor from '@/features/layout-editor/components/LayoutGridEditor.vue'
-import LayoutJsonPanel from '@/features/layout-editor/components/LayoutJsonPanel.vue'
-import { useLayoutEditorStore } from '@/features/layout-editor'
+import {
+  LayoutEditorSettings,
+  LayoutGridEditor,
+  LayoutJsonPanel,
+  useLayoutEditorStore,
+} from '@/features/layout-editor'
 import {
   EDITOR_SIDEBAR_LEFT_KEY,
   EDITOR_SIDEBAR_RIGHT_KEY,
   readSidebarCollapsed,
+  useStageSidebarInsets,
   writeSidebarCollapsed,
-} from '@/features/canvas/sidebarCollapse'
-import { useStageSidebarInsets } from '@/features/canvas/composables/useStageSidebarInsets'
+} from '@/shared/shell'
 import { SidebarShell } from '@/shared/ui'
 
 const { t } = useI18n()

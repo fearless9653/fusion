@@ -8,7 +8,7 @@ import { useCellPointerInteractions } from '@/features/canvas/composables/useCel
 import { useWatermarkPreview } from '@/features/canvas/composables/useWatermarkPreview'
 import { useWorkspaceViewport } from '@/features/canvas/composables/useWorkspaceViewport'
 import { WATERMARK_FONT_FAMILY } from '@/features/watermark'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../collageStore'
 import { emptyCellPlusSize } from '@/features/canvas/emptyCellPlusSize'
 import {
   ctrlZeroIntent,
@@ -35,7 +35,7 @@ import {
   isFileDrag,
   useImageRegistry,
 } from '@/features/images'
-import { fractionsToCssTemplate, previewCssScale } from '@/shared/lib'
+import { artboardScale, fractionsToCssTemplate } from '@/shared/lib'
 import { IconToolbarButton, showToast } from '@/shared/ui'
 
 const BOARD_DRAG_THRESHOLD_PX = 8
@@ -105,7 +105,7 @@ const canvasSize = computed(() => fitSize.value)
 
 /** visibleWidth / artboardWidth; style CSS px are artboard lengths times this scale. */
 const previewCssScaleValue = computed(() =>
-  previewCssScale(canvasSize.value.width, collage.previewFrameSize.width),
+  artboardScale(canvasSize.value.width, collage.previewFrameSize.width),
 )
 
 const previewSpacingPx = computed(() =>

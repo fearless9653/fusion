@@ -6,14 +6,14 @@ import {
   resolveWatermarkPosition,
   watermarkSingleAnchor,
 } from '@/features/watermark'
-import { computeArtboardSize, previewCssScale } from '@/shared/lib'
+import { artboardScale, computeArtboardSize } from '@/shared/lib'
 import { useWatermarkPreview } from './useWatermarkPreview'
 
 describe('useWatermarkPreview', () => {
   it('layouts in artboard space and scales positions into the visible frame', () => {
     const artboard = computeArtboardSize(1, 1)
     const visibleWidth = 200
-    const scale = previewCssScale(visibleWidth, artboard.width)
+    const scale = artboardScale(visibleWidth, artboard.width)
     expect(scale).toBeCloseTo(0.2)
 
     const fontSize = 20

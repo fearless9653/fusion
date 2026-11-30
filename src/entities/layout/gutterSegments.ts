@@ -4,8 +4,8 @@
  * (avoids full-track ghosts across spanned irregular cells).
  */
 
-import type { LayoutCell } from '@/entities/layout'
-import { trackPixelSizes } from './trackFractions'
+import type { LayoutCell } from './types'
+import { trackPixelSizes } from '@/shared/lib'
 
 export type GutterOverlaySegment = {
   axis: 'row' | 'col'

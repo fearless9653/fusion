@@ -2,15 +2,13 @@
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RotateCcw } from '@lucide/vue'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../collageStore'
 import AspectSection from '@/features/canvas/components/style-panel/AspectSection.vue'
 import StyleControlsSection from '@/features/canvas/components/style-panel/StyleControlsSection.vue'
 import WatermarkSection from '@/features/canvas/components/style-panel/WatermarkSection.vue'
 import ExportFooter from '@/features/canvas/components/style-panel/ExportFooter.vue'
 import {
   canvasToBlob,
-  copyBlobToClipboard,
-  downloadBlob,
   exportFilename,
   jpegQualityFor,
   buildRenderImages,
@@ -18,6 +16,7 @@ import {
   requiredExportImageIds,
   renderCollage,
 } from '@/features/export'
+import { copyBlobToClipboard, downloadBlob } from '@/shared/lib'
 import { useImageRegistry } from '@/features/images'
 import { IconToolbarButton, showToast } from '@/shared/ui'
 

@@ -1,8 +1,9 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { LayoutDefinition } from '@/entities/layout'
 import type { CollageStyle } from '@/entities/session'
-import type { useCollageStore } from '@/features/canvas'
-import { measureSharedGutterSegments, normalizeFractions, redistributeAdjacent } from '@/shared/lib'
+import type { useCollageStore } from '../collageStore'
+import { measureSharedGutterSegments } from '@/entities/layout'
+import { normalizeFractions, redistributeAdjacent } from '@/shared/lib'
 
 /**
  * Minimum gutter hit size in CSS px (transparent overlay).

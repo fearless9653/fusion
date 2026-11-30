@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getTemplate, type LayoutDefinition } from '@/entities/layout'
-import { getCustomLayout, upsertCustomLayout } from './customLayoutRegistry'
+import { getCustomLayout, upsertCustomLayout } from '@/features/custom-layouts'
 import {
   SELECTED_LAYOUT_KEY,
   readSelectedLayoutId,

@@ -17,15 +17,13 @@ import {
   listTemplates,
   type LayoutDefinition,
 } from '@/entities/layout'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../collageStore'
 import {
   LAYOUT_GROUPS_EXPANDED_KEY,
   readExpandedGroupCounts,
-  readFavoriteIds,
   writeExpandedGroupCounts,
-  writeFavoriteIds,
-} from '@/features/canvas/layoutPickerStorage'
-import { getCustomLayout } from '@/features/canvas/customLayoutRegistry'
+} from '../layoutPickerStorage'
+import { getCustomLayout, readFavoriteIds, writeFavoriteIds } from '@/features/custom-layouts'
 
 const { t } = useI18n()
 const collage = useCollageStore()

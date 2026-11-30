@@ -110,14 +110,16 @@ Any static host that serves `dist/` and rewrites unknown paths to `index.html` a
 
 ```
 src/
-  app/          # Shell, router, plugins, global styles
-  pages/        # Route pages (thin composition)
-  features/     # canvas, layout-editor, export, images, watermark
-  entities/     # Layout schema, session types
-  shared/       # UI primitives, libs, workers
+  app/          # Router, plugins, global styles
+  pages/        # Route pages (thin composition; import features via public barrels)
+  features/     # canvas, layout-editor, custom-layouts, export, images, watermark
+  entities/     # Layout schema, session types, gutter geometry
+  shared/       # UI primitives, shell layout, libs, workers
   locales/      # zh-CN, en (keep keys in sync)
 public/         # favicon, PWA icons, robots.txt, _headers (no _redirects SPA catch-all on Workers)
 ```
+
+Each feature (and `shared/lib`, `shared/shell`, `shared/ui`) exposes a public `index.ts`. Pages and other features import from those barrels rather than internal file paths.
 
 Layout JSON describes the grid only. Session style, cell images, and transforms live in app state — they are not written into layout files.
 

@@ -1,23 +1,12 @@
 /**
  * Map artboard-space style pixels (spacing / radius / borders / watermark fontSize)
- * onto export pixels.
+ * onto export pixels using artboardScale(exportWidth, artboardWidth).
  *
  * Session style values are authored in the stable artboard coordinate space
  * (ARTBOARD_LONG_EDGE, typically 1000 on the long side). Export canvases are
- * larger, so we scale by exportWidth / artboardWidth. Do not pass the live
- * window-fitted preview width — that made export appearance follow the window.
+ * larger, so the caller passes that scale. Do not pass the live window-fitted
+ * preview width — that made export appearance follow the window.
  */
-export function stylePxScale(exportWidth: number, artboardWidth: number): number {
-  if (
-    !(exportWidth > 0) ||
-    !(artboardWidth > 0) ||
-    !Number.isFinite(exportWidth) ||
-    !Number.isFinite(artboardWidth)
-  ) {
-    return 1
-  }
-  return exportWidth / artboardWidth
-}
 
 export function scaleStyleLengths(
   style: {

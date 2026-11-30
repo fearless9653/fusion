@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { CELL_SCALE_STEP, DEFAULT_CELL_SCALE, clampCellScale } from '@/entities/session'
 import { isEditableTarget } from '@/features/canvas/workspaceCamera'
-import type { useCollageStore } from '@/features/canvas'
+import type { useCollageStore } from '../collageStore'
 import type { useImageRegistry } from '@/features/images'
 
 const NUDGE = 2

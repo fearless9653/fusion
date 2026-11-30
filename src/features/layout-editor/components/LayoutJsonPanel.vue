@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
-import { downloadBlob } from '@/features/export'
+import { downloadBlob } from '@/shared/lib'
 import { showToast } from '@/shared/ui'
 import { LAYOUT_JSON_MAX_BYTES } from '@/shared/lib/boundaryLimits'
 import { isJsonImportError, layoutEditorErrorKey } from '../layoutEditorErrors'

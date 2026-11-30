@@ -6,7 +6,7 @@ import {
   resolveEffectiveCollapsed,
   stageSidebarInsetsPx,
   type OverlayFocus,
-} from '@/features/canvas/sidebarOverlayLayout'
+} from './sidebarOverlayLayout'
 
 /**
  * Shared overlay-sidebar stage insets for CollagePage + CustomLayoutPage.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stylePxScale } from '@/features/export'
-import { ARTBOARD_LONG_EDGE, computeArtboardSize, previewCssScale } from './computeArtboardSize'
+import { ARTBOARD_LONG_EDGE, artboardScale, computeArtboardSize } from './computeArtboardSize'
 
 describe('computeArtboardSize', () => {
   it('uses a 1000px long edge for a square ratio', () => {
@@ -33,16 +32,18 @@ describe('computeArtboardSize', () => {
   })
 })
 
-describe('previewCssScale', () => {
-  it('is visibleWidth / artboardWidth', () => {
+describe('artboardScale', () => {
+  it('is outputWidth / artboardWidth', () => {
     const artboard = computeArtboardSize(1, 1)
-    expect(previewCssScale(800, artboard.width)).toBeCloseTo(0.8)
-    expect(previewCssScale(500, artboard.width)).toBeCloseTo(0.5)
+    expect(artboardScale(800, artboard.width)).toBeCloseTo(0.8)
+    expect(artboardScale(500, artboard.width)).toBeCloseTo(0.5)
+    expect(artboardScale(4000, 800)).toBeCloseTo(5)
+    expect(artboardScale(2000, 500)).toBeCloseTo(4)
   })
 
   it('falls back to 1 when either length is missing/zero', () => {
-    expect(previewCssScale(800, 0)).toBe(1)
-    expect(previewCssScale(0, 1000)).toBe(1)
+    expect(artboardScale(800, 0)).toBe(1)
+    expect(artboardScale(0, 1000)).toBe(1)
   })
 })
 
@@ -50,20 +51,20 @@ describe('style scale mapping', () => {
   it('uses the artboard, not the window-fitted preview, for export scale', () => {
     const artboard = computeArtboardSize(1, 1)
     const exportWidth = 4000
-    const exportScale = stylePxScale(exportWidth, artboard.width)
+    const exportScale = artboardScale(exportWidth, artboard.width)
     expect(exportScale).toBeCloseTo(4)
 
     // Two window sizes must not change export once the artboard is the reference.
-    expect(exportScale).not.toBeCloseTo(stylePxScale(exportWidth, 400))
-    expect(exportScale).not.toBeCloseTo(stylePxScale(exportWidth, 1200))
-    expect(stylePxScale(exportWidth, artboard.width)).toBeCloseTo(4)
+    expect(exportScale).not.toBeCloseTo(artboardScale(exportWidth, 400))
+    expect(exportScale).not.toBeCloseTo(artboardScale(exportWidth, 1200))
+    expect(artboardScale(exportWidth, artboard.width)).toBeCloseTo(4)
   })
 
   it('scales preview CSS lengths with the visible frame, not as raw artboard px', () => {
     const artboard = computeArtboardSize(1, 1)
     const spacing = 10
-    const narrow = previewCssScale(400, artboard.width)
-    const mid = previewCssScale(800, artboard.width)
+    const narrow = artboardScale(400, artboard.width)
+    const mid = artboardScale(800, artboard.width)
     expect(spacing * narrow).toBeCloseTo(4)
     expect(spacing * mid).toBeCloseTo(8)
     expect(spacing * narrow).toBeLessThan(spacing * mid)

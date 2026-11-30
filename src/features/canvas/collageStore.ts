@@ -40,7 +40,7 @@ import {
 import { useImageRegistry } from '@/features/images'
 import { computeArtboardSize, normalizeFractions, redistributeAdjacent } from '@/shared/lib'
 import { showToastKey } from '@/shared/ui'
-import { rememberAppliedCustomLayout } from './customLayoutRegistry'
+import { rememberAppliedCustomLayout } from '@/features/custom-layouts'
 import { writeSelectedLayoutId } from './layoutSelectionStorage'
 import {
   STYLE_BG_MARKER,

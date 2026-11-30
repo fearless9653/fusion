@@ -4,12 +4,11 @@ import {
   CUSTOM_LAYOUTS_KEY,
   getCustomLayout,
   listCustomLayouts,
-  prependFavoriteId,
   readCustomLayoutMap,
   rememberAppliedCustomLayout,
   upsertCustomLayout,
 } from './customLayoutRegistry'
-import { LAYOUT_FAVORITES_KEY, readFavoriteIds, writeFavoriteIds } from './layoutPickerStorage'
+import { readFavoriteIds } from './layoutFavorites'
 
 const sample: LayoutDefinition = {
   schemaVersion: 1,
@@ -59,14 +58,6 @@ describe('customLayoutRegistry', () => {
     )
     const map = readCustomLayoutMap()
     expect(Object.keys(map)).toEqual(['custom_test_1'])
-  })
-
-  it('prependFavoriteId inserts once at front', () => {
-    writeFavoriteIds(['tpl_a', 'tpl_b'])
-    expect(prependFavoriteId('custom_test_1')).toEqual(['custom_test_1', 'tpl_a', 'tpl_b'])
-    expect(prependFavoriteId('custom_test_1')).toEqual(['custom_test_1', 'tpl_a', 'tpl_b'])
-    expect(readFavoriteIds()).toEqual(['custom_test_1', 'tpl_a', 'tpl_b'])
-    expect(localStorage.getItem(LAYOUT_FAVORITES_KEY)).toBeTruthy()
   })
 
   it('rememberAppliedCustomLayout upserts and favorites', () => {

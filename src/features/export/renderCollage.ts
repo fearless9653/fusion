@@ -5,7 +5,8 @@ import { drawWatermark } from '@/features/watermark'
 import { cellRectFromFractions, normalizeFractions } from '@/shared/lib'
 import { computeExportSize, getPrintSizePreset } from './computeExportSize'
 import { jpegQualityFor } from './exportIo'
-import { scaleStyleLengths, stylePxScale } from './styleScale'
+import { artboardScale } from '@/shared/lib'
+import { scaleStyleLengths } from './styleScale'
 
 export type RenderImageSource = {
   /** Prefer bitmap when available (export quality). */
@@ -176,7 +177,7 @@ export function renderCollage(input: RenderCollageInput): RenderCollageResult {
 
   const { rows, cols } = layout.grid
   const artboardW = input.previewSize?.width ?? 0
-  const pxScale = stylePxScale(size.width, artboardW)
+  const pxScale = artboardScale(size.width, artboardW)
   const scaled = scaleStyleLengths(style, pxScale)
   const borders = scaled.borders
   const padL = borders.left

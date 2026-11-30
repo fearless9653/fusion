@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeftRight } from '@lucide/vue'
 import { ASPECT_SIDE_MAX, ASPECT_SIDE_MIN, clampAspectSide } from '@/entities/session'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../../collageStore'
 import {
   ASPECT_RATIO_PRESETS,
   PORTRAIT_PRINT_SIZE_PRESETS,

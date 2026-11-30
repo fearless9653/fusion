@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { WATERMARK_TEXT_MAX_LENGTH } from '@/entities/session'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../../collageStore'
 import { LabeledRange, PanelSection } from '@/shared/ui'
 import {
   STYLE_PANEL_WATERMARK_OPEN_KEY,

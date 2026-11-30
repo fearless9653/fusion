@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { STYLE_LENGTH_MAX, clampStyleLength } from '@/entities/session'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../../collageStore'
 import { ImageAddRejectedError, useImageRegistry } from '@/features/images'
 import { LabeledRange, PanelSection, showToast } from '@/shared/ui'
 import {

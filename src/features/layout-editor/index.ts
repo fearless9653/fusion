@@ -26,3 +26,7 @@ export {
   LAYOUT_EDITOR_ERROR_KEYS,
 } from './layoutEditorErrors'
 export { defaultCustomLayoutName } from './defaultLayoutName'
+
+export { default as LayoutEditorSettings } from './components/LayoutEditorSettings.vue'
+export { default as LayoutGridEditor } from './components/LayoutGridEditor.vue'
+export { default as LayoutJsonPanel } from './components/LayoutJsonPanel.vue'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeArtboardSize, previewCssScale } from '@/shared/lib'
+import { artboardScale, computeArtboardSize } from '@/shared/lib'
 import {
   EMPTY_CELL_PLUS_ARTBOARD_PX,
   EMPTY_CELL_PLUS_HIT_MIN_PX,
@@ -11,15 +11,15 @@ import {
 describe('emptyCellPlusSize', () => {
   it('is 48px when the preview long edge matches the artboard', () => {
     const artboard = computeArtboardSize(1, 1)
-    const { iconPx, hitPx } = emptyCellPlusSize(previewCssScale(1000, artboard.width))
+    const { iconPx, hitPx } = emptyCellPlusSize(artboardScale(1000, artboard.width))
     expect(iconPx).toBeCloseTo(EMPTY_CELL_PLUS_ARTBOARD_PX)
     expect(hitPx).toBeCloseTo(EMPTY_CELL_PLUS_ARTBOARD_PX)
   })
 
   it('scales down with a smaller contain-fitted preview', () => {
     const artboard = computeArtboardSize(1, 1)
-    const mid = emptyCellPlusSize(previewCssScale(800, artboard.width))
-    const narrow = emptyCellPlusSize(previewCssScale(500, artboard.width))
+    const mid = emptyCellPlusSize(artboardScale(800, artboard.width))
+    const narrow = emptyCellPlusSize(artboardScale(500, artboard.width))
     expect(mid.iconPx).toBeCloseTo(38.4)
     expect(narrow.iconPx).toBeCloseTo(24)
     expect(narrow.iconPx).toBeLessThan(mid.iconPx)

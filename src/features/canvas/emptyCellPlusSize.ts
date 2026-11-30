@@ -3,7 +3,7 @@
  *
  * The glyph was authored as a fixed 48px SVG on a typical desktop preview,
  * which matches 48 artboard units on the 1000-long-edge artboard. Scale it
- * with previewCssScale so small contain-fitted stages no longer show an
+ * with artboardScale so small contain-fitted stages no longer show an
  * oversized plus. Clamp so it stays visible and tappable, and never larger
  * than the original 48px on a large preview. Export does not draw this icon.
  */

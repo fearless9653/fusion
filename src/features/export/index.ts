@@ -13,18 +13,11 @@ export {
 export type { ComputeExportSizeInput, ExportSize, PrintSizePreset } from './computeExportSize'
 export { coverDrawRect, drawCoverImage, renderCollage } from './renderCollage'
 export type { RenderCollageInput, RenderCollageResult, RenderImageSource } from './renderCollage'
-export {
-  DOWNLOAD_URL_REVOKE_DELAY_MS,
-  canvasToBlob,
-  copyBlobToClipboard,
-  downloadBlob,
-  exportFilename,
-  jpegQualityFor,
-} from './exportIo'
+export { canvasToBlob, exportFilename, jpegQualityFor } from './exportIo'
 export {
   buildRenderImages,
   MissingExportImageError,
   requiredExportImageIds,
 } from './buildRenderImages'
 export { loadImageElement } from './loadImageElement'
-export { scaleStyleLengths, stylePxScale } from './styleScale'
+export { scaleStyleLengths } from './styleScale'

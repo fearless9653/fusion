@@ -1,11 +1,8 @@
-﻿import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  LAYOUT_FAVORITES_KEY,
   LAYOUT_GROUPS_EXPANDED_KEY,
   readExpandedGroupCounts,
-  readFavoriteIds,
   writeExpandedGroupCounts,
-  writeFavoriteIds,
 } from './layoutPickerStorage'
 
 describe('layoutPickerStorage', () => {
@@ -26,19 +23,5 @@ describe('layoutPickerStorage', () => {
   it('treats empty expanded list as all collapsed', () => {
     writeExpandedGroupCounts([])
     expect(readExpandedGroupCounts([1, 2, 4])).toEqual([])
-  })
-
-  it('round-trips favorite id order', () => {
-    expect(readFavoriteIds()).toEqual([])
-    writeFavoriteIds(['tpl_a', 'tpl_b'])
-    expect(localStorage.getItem(LAYOUT_FAVORITES_KEY)).toBeTruthy()
-    expect(readFavoriteIds()).toEqual(['tpl_a', 'tpl_b'])
-    writeFavoriteIds([])
-    expect(readFavoriteIds()).toEqual([])
-  })
-
-  it('ignores non-string favorite entries', () => {
-    localStorage.setItem(LAYOUT_FAVORITES_KEY, JSON.stringify(['ok', 1, null, '']))
-    expect(readFavoriteIds()).toEqual(['ok'])
   })
 })

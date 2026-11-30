@@ -1,7 +1,7 @@
 /** Persist the currently selected collage layout template id. Independent of style reset. */
 
 import { LAYOUT_STRING_MAX, getTemplate, type LayoutDefinition } from '@/entities/layout'
-import { getCustomLayout } from './customLayoutRegistry'
+import { getCustomLayout } from '@/features/custom-layouts'
 
 export const SELECTED_LAYOUT_KEY = 'fusion:selected-layout'
 

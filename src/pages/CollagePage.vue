@@ -2,18 +2,22 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ensureTemplateCatalog, getTemplate } from '@/entities/layout'
-import { useCollageStore } from '@/features/canvas'
-import LayoutPicker from '@/features/canvas/components/LayoutPicker.vue'
-import CollageCanvas from '@/features/canvas/components/CollageCanvas.vue'
-import StylePanel from '@/features/canvas/components/StylePanel.vue'
+import {
+  CollageCanvas,
+  LayoutPicker,
+  StylePanel,
+  readSelectedLayoutId,
+  resolvePersistedLayout,
+  useCollageStore,
+} from '@/features/canvas'
 import {
   SIDEBAR_LEFT_KEY,
   SIDEBAR_RIGHT_KEY,
   readSidebarCollapsed,
+  shouldCollapseRightSidebarOnExport,
+  useStageSidebarInsets,
   writeSidebarCollapsed,
-} from '@/features/canvas/sidebarCollapse'
-import { useStageSidebarInsets } from '@/features/canvas/composables/useStageSidebarInsets'
-import { shouldCollapseRightSidebarOnExport } from '@/features/canvas/sidebarOverlayLayout'
+} from '@/shared/shell'
 import {
   fillEmptyCells,
   imageFilesFromList,
@@ -21,10 +25,6 @@ import {
   toastImageAddRejections,
   useImageRegistry,
 } from '@/features/images'
-import {
-  readSelectedLayoutId,
-  resolvePersistedLayout,
-} from '@/features/canvas/layoutSelectionStorage'
 import { clearCustomLayoutHandoff, readCustomLayoutHandoff } from '@/features/layout-editor'
 import { SidebarShell } from '@/shared/ui'
 

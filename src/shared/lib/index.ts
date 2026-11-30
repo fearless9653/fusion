@@ -7,7 +7,7 @@ export {
   utf8ByteLength,
 } from './boundaryLimits'
 export { fitAspectRect } from './fitAspectRect'
-export { ARTBOARD_LONG_EDGE, computeArtboardSize, previewCssScale } from './computeArtboardSize'
+export { ARTBOARD_LONG_EDGE, artboardScale, computeArtboardSize } from './computeArtboardSize'
 export {
   DEFAULT_MIN_FRACTION,
   cellRectFromFractions,
@@ -17,5 +17,5 @@ export {
   trackPixelSizes,
 } from './trackFractions'
 
-export { measureSharedGutterSegments, type GutterOverlaySegment } from './gutterSegments'
+export { DOWNLOAD_URL_REVOKE_DELAY_MS, copyBlobToClipboard, downloadBlob } from './blobIo'
 export { bitmapToPngBlob, blobFromDataUrl, canvasToBlob } from './encodeCanvas'

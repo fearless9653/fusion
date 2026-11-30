@@ -32,3 +32,7 @@ export {
   writeSelectedLayoutId,
   resolvePersistedLayout,
 } from './layoutSelectionStorage'
+
+export { default as CollageCanvas } from './components/CollageCanvas.vue'
+export { default as LayoutPicker } from './components/LayoutPicker.vue'
+export { default as StylePanel } from './components/StylePanel.vue'

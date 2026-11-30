@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DownloadQuality } from '@/entities/session'
-import { useCollageStore } from '@/features/canvas'
+import { useCollageStore } from '../../collageStore'
 
 defineProps<{
   busy: boolean

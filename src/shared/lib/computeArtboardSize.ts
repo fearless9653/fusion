@@ -9,8 +9,8 @@
  * We do not use the 4000px export cap (QUALITY_MAX_EDGE). If the artboard were
  * 4000, today's defaults (spacing 12, borders 12, radius 20, fontSize 25) would
  * render ~4-5x thinner and also change export output. Preview CSS then scales
- * these artboard lengths by visibleWidth / artboardWidth; export uses
- * stylePxScale(exportWidth, artboardWidth). The visible DOM stays at the
+ * these artboard lengths by artboardScale(visibleWidth, artboardWidth); export uses
+ * artboardScale(exportWidth, artboardWidth). The visible DOM stays at the
  * contain-fitted stage size — we do not layout a 1000px (or 4000px) node and
  * CSS-transform it down.
  */
@@ -29,15 +29,18 @@ export function computeArtboardSize(
   return { width: ARTBOARD_LONG_EDGE * (ratioW / ratioH), height: ARTBOARD_LONG_EDGE }
 }
 
-/** Map artboard style pixels onto the visible contain-fitted preview box. */
-export function previewCssScale(visibleWidth: number, artboardWidth: number): number {
+/**
+ * Map artboard style pixels onto an output width (preview box or export canvas).
+ * Preview passes the visible contain-fitted width; export passes the export width.
+ */
+export function artboardScale(outputWidth: number, artboardWidth: number): number {
   if (
-    !(visibleWidth > 0) ||
+    !(outputWidth > 0) ||
     !(artboardWidth > 0) ||
-    !Number.isFinite(visibleWidth) ||
+    !Number.isFinite(outputWidth) ||
     !Number.isFinite(artboardWidth)
   ) {
     return 1
   }
-  return visibleWidth / artboardWidth
+  return outputWidth / artboardWidth
 }

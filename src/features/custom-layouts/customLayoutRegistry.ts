@@ -2,7 +2,7 @@
 
 import type { LayoutDefinition } from '@/entities/layout'
 import { safeParseLayoutDefinition } from '@/entities/layout'
-import { readFavoriteIds, writeFavoriteIds } from './layoutPickerStorage'
+import { prependFavoriteId } from './layoutFavorites'
 
 export const CUSTOM_LAYOUTS_KEY = 'fusion:custom-layouts'
 
@@ -70,19 +70,6 @@ export function upsertCustomLayout(layout: LayoutDefinition): CustomLayoutWriteR
   const written = writeRawMap(map)
   if (!written.ok) return { ok: false, reason: written.reason }
   return { ok: true, layout: result.data }
-}
-
-/**
- * Prepend a template id to favorites if not already listed (no duplicates).
- * Existing entries keep relative order after the new head.
- */
-export function prependFavoriteId(id: string): string[] {
-  if (!id) return readFavoriteIds()
-  const current = readFavoriteIds()
-  if (current.includes(id)) return current
-  const next = [id, ...current]
-  writeFavoriteIds(next)
-  return next
 }
 
 /** Upsert custom layout and ensure it appears at the front of favorites. */
