@@ -11,7 +11,7 @@ export const FUSION_REPO_URL = 'https://github.com/fearless9653/fusion'
 export function logRepoInfo(): void {
   const banner = [
     '',
-    '  Fusion',
+    `  Fusion ${__APP_VERSION__}`,
     '  ──────',
     '  Local-first photo collage editor',
     '',

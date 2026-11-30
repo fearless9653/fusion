@@ -1,9 +1,16 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const appVersion = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+    version: string
+  }
+).version
 
 /** Harmless Rollup/Rolldown noise from zod@4 PURE-annotation comments in node_modules. */
 function isZodPureAnnotationWarning(warning: {
@@ -22,6 +29,9 @@ function isZodPureAnnotationWarning(warning: {
 }
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [
     vue(),
     tailwindcss(),
