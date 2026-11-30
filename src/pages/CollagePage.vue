@@ -162,7 +162,7 @@ async function onPageDrop(event: DragEvent): Promise<void> {
   >
     <!-- Full-bleed stage underlay; insets track visible expanded sidebars. -->
     <section
-      class="absolute inset-0 z-0 flex min-h-0 min-w-0 flex-col overflow-hidden bg-border-muted/80 py-4 transition-[padding] duration-200 ease-out"
+      class="absolute inset-0 z-base flex min-h-0 min-w-0 flex-col overflow-hidden bg-border-muted/80 py-4 transition-[padding] duration-200 ease-out"
       :style="stageInsetStyle"
     >
       <CollageCanvas />
@@ -190,7 +190,7 @@ async function onPageDrop(event: DragEvent): Promise<void> {
 
     <div
       v-if="pageDropActive"
-      class="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-brand/20 backdrop-blur-[1px]"
+      class="pointer-events-none absolute inset-0 z-page-drop flex items-center justify-center bg-brand/20 backdrop-blur-[1px]"
       aria-hidden="true"
     >
       <div

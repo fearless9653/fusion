@@ -140,7 +140,7 @@ async function copyJson(): Promise<void> {
         />
         <button
           type="button"
-          class="absolute top-2 right-2 z-10 rounded-md border border-border bg-surface/95 p-1.5 text-ink-muted shadow-sm backdrop-blur-sm hover:bg-brand/10 hover:text-brand-fg"
+          class="absolute top-2 right-2 z-raised rounded-md border border-border bg-surface/95 p-1.5 text-ink-muted shadow-sm backdrop-blur-sm hover:bg-brand/10 hover:text-brand-fg"
           :title="copiedFlash ? t('customLayout.copyJsonDone') : t('customLayout.copyJson')"
           :aria-label="copiedFlash ? t('customLayout.copyJsonDone') : t('customLayout.copyJson')"
           @click="copyJson"

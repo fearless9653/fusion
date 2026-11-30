@@ -2,7 +2,7 @@ import type { LayoutDefinition } from '@/entities/layout'
 import type { CellImageAssignment, CollageStyle } from '@/entities/session'
 import { clampCellScale } from '@/entities/session'
 import { drawWatermark } from '@/features/watermark'
-import { cellRectFromFractions, normalizeFractions } from '@/shared/lib'
+import { cellRectFromFractions, normalizeFractions, STAGE_GAP_FILL } from '@/shared/lib'
 import { computeExportSize, getPrintSizePreset } from './computeExportSize'
 import { jpegQualityFor } from './exportIo'
 import { artboardScale } from '@/shared/lib'
@@ -214,7 +214,7 @@ export function renderCollage(input: RenderCollageInput): RenderCollageResult {
     ctx.clip()
 
     // Empty cell fill (subtle)
-    ctx.fillStyle = '#e2e8f0'
+    ctx.fillStyle = STAGE_GAP_FILL
     ctx.fillRect(x, y, w, h)
 
     if (assignment?.imageId) {

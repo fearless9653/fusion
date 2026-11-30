@@ -24,7 +24,7 @@ const earClass = computed(() => {
 <template>
   <button
     type="button"
-    class="pointer-events-auto absolute top-1/2 z-30 flex h-16 w-8 -translate-y-1/2 items-center justify-center rounded-md border border-border bg-surface text-ink-muted shadow-sm hover:bg-surface-muted hover:text-brand"
+    class="pointer-events-auto absolute top-1/2 z-controls flex h-16 w-8 -translate-y-1/2 items-center justify-center rounded-md border border-border bg-surface text-ink-muted shadow-sm hover:bg-surface-muted hover:text-brand"
     :class="earClass"
     :title="label"
     :aria-label="label"

@@ -199,8 +199,8 @@ onUnmounted(() => {
           class="absolute box-border flex cursor-grab items-center justify-center rounded-sm border-2 select-none active:cursor-grabbing"
           :class="
             editor.selectedIndex === index
-              ? 'z-20 border-brand-solid bg-brand/90 text-white shadow-md'
-              : 'z-10 border-brand/50 bg-brand/50 text-brand-fg hover:bg-brand/85'
+              ? 'z-overlay border-brand-solid bg-brand/90 text-white shadow-md'
+              : 'z-raised border-brand/50 bg-brand/50 text-brand-fg hover:bg-brand/85'
           "
           :style="cellPercent(cell)"
           @pointerdown="onBlockPointerDown(index, $event)"
@@ -209,7 +209,7 @@ onUnmounted(() => {
           <button
             v-if="editor.selectedIndex === index"
             type="button"
-            class="absolute right-0 bottom-0 z-30 h-3.5 w-3.5 translate-x-1/3 translate-y-1/3 cursor-se-resize rounded-sm border border-white bg-brand-solid shadow"
+            class="absolute right-0 bottom-0 z-controls h-3.5 w-3.5 translate-x-1/3 translate-y-1/3 cursor-se-resize rounded-sm border border-white bg-brand-solid shadow"
             :aria-label="t('customLayout.resizeHandle')"
             @pointerdown="onResizePointerDown(index, $event)"
           />

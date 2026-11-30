@@ -20,6 +20,19 @@
   --color-danger-muted: #fff1f2;
   --color-danger-fg: #881337;
   --color-warning-fg: #b45309;
+  --color-danger-solid: #be123c;
+
+  /* Named stacking layers (header and page-drop are distinct) */
+  --z-index-base: 0;
+  --z-index-raised: 10;
+  --z-index-cell-ring: 15;
+  --z-index-overlay: 20;
+  --z-index-controls: 30;
+  --z-index-page-drop: 40;
+  --z-index-header: 50;
+  --z-index-float: 80;
+  --z-index-toast: 100;
+  --z-index-menu: 200;
 }
 
 :root {
@@ -183,4 +196,5 @@ input[type='range']::-moz-range-thumb {
   --color-danger-muted: #4c0519;
   --color-danger-fg: #fecdd3;
   --color-warning-fg: #fbbf24;
+  --color-danger-solid: #e11d48;
 }

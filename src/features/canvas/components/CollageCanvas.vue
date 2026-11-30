@@ -18,7 +18,7 @@ import {
   shouldShowWorkspaceZoomControls,
 } from '@/features/canvas/workspaceCamera'
 import { useImageRegistry } from '@/features/images'
-import { artboardScale, fractionsToCssTemplate } from '@/shared/lib'
+import { artboardScale, fractionsToCssTemplate, STAGE_GAP_FILL } from '@/shared/lib'
 import { IconToolbarButton, showToast } from '@/shared/ui'
 
 const { t } = useI18n()
@@ -351,7 +351,7 @@ onUnmounted(() => {
     <div class="flex shrink-0 items-center justify-end gap-2 px-2 pt-1">
       <button
         type="button"
-        class="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40"
+        class="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-danger-solid/10 hover:text-danger-solid disabled:opacity-40"
         :disabled="!hasAnyCellImage"
         :title="t('collage.clearAllImages')"
         :aria-label="t('collage.clearAllImages')"
@@ -374,7 +374,7 @@ onUnmounted(() => {
       <div
         v-if="layout"
         data-workspace-zoom-controls
-        class="pointer-events-auto absolute bottom-1 left-1 z-30 cursor-default p-2 pointer-coarse:bottom-2 pointer-coarse:left-2"
+        class="pointer-events-auto absolute bottom-1 left-1 z-controls cursor-default p-2 pointer-coarse:bottom-2 pointer-coarse:left-2"
         @click.stop
         @pointerdown.stop
         @pointerenter="zoomControlsHover = true"
@@ -425,12 +425,13 @@ onUnmounted(() => {
               <div
                 v-for="(cell, index) in layout.cells"
                 :key="index"
-                class="group relative min-h-0 min-w-0 touch-none overflow-hidden bg-slate-200 transition [container-type:size]"
+                class="group relative min-h-0 min-w-0 touch-none overflow-hidden transition [container-type:size]"
                 :class="panMode && cellHasImage(index) ? 'cursor-move' : 'cursor-pointer'"
                 :data-cell-index="index"
                 :style="{
                   ...cellGridStyle(cell),
                   borderRadius: `${previewRadiusPx}px`,
+                  backgroundColor: STAGE_GAP_FILL,
                 }"
                 @click.stop="onCellClick(index)"
                 @pointerdown="onPointerDown($event, index)"
@@ -450,7 +451,7 @@ onUnmounted(() => {
                 />
                 <div
                   v-else
-                  class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+                  class="pointer-events-none absolute inset-0 z-raised flex items-center justify-center"
                 >
                   <!-- Explicit stroke; title only on icon so blank cell area has no tooltip -->
                   <div
@@ -485,9 +486,9 @@ onUnmounted(() => {
                     </svg>
                   </div>
                 </div>
-                <!-- Above scaled img (transform stacking covers ancestor outline); below CellChrome z-20 -->
+                <!-- Above scaled img (transform stacking covers ancestor outline); below CellChrome z-overlay -->
                 <div
-                  class="pointer-events-none absolute inset-0 z-[15] rounded-[inherit] ring-inset transition"
+                  class="pointer-events-none absolute inset-0 z-cell-ring rounded-[inherit] ring-inset transition"
                   :class="
                     collage.selectedCellIndex === index
                       ? 'ring-2 ring-brand'
@@ -513,7 +514,7 @@ onUnmounted(() => {
               </div>
             </div>
             <!-- Sibling overlay so gutters are not CSS-grid items -->
-            <div class="pointer-events-none absolute inset-0 z-10">
+            <div class="pointer-events-none absolute inset-0 z-raised">
               <div
                 v-for="g in measuredGutters"
                 :key="g.key"

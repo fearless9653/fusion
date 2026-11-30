@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
   -->
   <div
     ref="rootEl"
-    class="absolute top-1 right-1 left-1 z-20 flex flex-col items-center gap-0.5 pointer-events-none opacity-0 transition-opacity pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100"
+    class="absolute top-1 right-1 left-1 z-overlay flex flex-col items-center gap-0.5 pointer-events-none opacity-0 transition-opacity pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100"
     :class="chromeVisibleClass"
     data-cell-chrome
     @pointerdown.stop="emit('select', $event)"
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
     <div
       v-if="menuOpen && compact"
       ref="panelEl"
-      class="fixed z-[80] flex flex-col items-center gap-0.5 rounded-lg border border-white/10 bg-black/80 p-1.5 shadow-xl backdrop-blur-sm"
+      class="fixed z-float flex flex-col items-center gap-0.5 rounded-lg border border-white/10 bg-black/80 p-1.5 shadow-xl backdrop-blur-sm"
       role="menu"
       :aria-label="t('collage.cellActionsMenu')"
       :style="panelStyle"

@@ -52,7 +52,7 @@ onMounted(() => {
   >
     <!-- Full-bleed stage underlay; insets track visible expanded sidebars. -->
     <section
-      class="absolute inset-0 z-0 min-h-0 min-w-0 overflow-y-auto bg-border-muted/80 py-3 transition-[padding] duration-200 ease-out"
+      class="absolute inset-0 z-base min-h-0 min-w-0 overflow-y-auto bg-border-muted/80 py-3 transition-[padding] duration-200 ease-out"
       :style="stageInsetStyle"
     >
       <LayoutGridEditor />

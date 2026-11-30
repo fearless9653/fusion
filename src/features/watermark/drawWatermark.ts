@@ -7,6 +7,7 @@ import {
   watermarkSingleAnchor,
   watermarkTileOffsets,
 } from './watermarkLayout'
+import { STAGE_WATERMARK_INK } from '@/shared/lib'
 
 /**
  * Draw text watermark over the full canvas.
@@ -30,7 +31,7 @@ export function drawWatermark(
 
   ctx.save()
   ctx.globalAlpha = opacity
-  ctx.fillStyle = '#000000'
+  ctx.fillStyle = STAGE_WATERMARK_INK
   ctx.font = watermarkCanvasFont(fontSize)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'

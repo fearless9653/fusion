@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootEl" class="relative" :class="open ? 'z-[200]' : ''">
+  <div ref="rootEl" class="relative" :class="open ? 'z-menu' : ''">
     <button
       type="button"
       class="inline-flex h-8 min-h-8 items-center gap-1.5 rounded-full bg-border-muted px-2.5 text-xs font-medium leading-none text-ink-muted hover:bg-border hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
       ref="listEl"
       role="listbox"
       tabindex="-1"
-      class="absolute z-[200] mt-1 min-w-full overflow-hidden rounded-lg border border-border bg-surface py-1 text-xs shadow-lg focus:outline-none"
+      class="absolute z-menu mt-1 min-w-full overflow-hidden rounded-lg border border-border bg-surface py-1 text-xs shadow-lg focus:outline-none"
       :class="align === 'end' ? 'right-0' : 'left-0'"
       :aria-label="label"
       @keydown="onListKeydown"

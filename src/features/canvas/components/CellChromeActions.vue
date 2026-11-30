@@ -27,7 +27,7 @@ const { t } = useI18n()
 const btnInCell =
   'inline-flex h-7 w-7 items-center justify-center rounded bg-black/60 p-0 text-white hover:bg-black/80 pointer-coarse:h-9 pointer-coarse:w-9'
 const btnDangerInCell =
-  'inline-flex h-7 w-7 items-center justify-center rounded bg-black/60 p-0 text-white hover:bg-rose-700/90 pointer-coarse:h-9 pointer-coarse:w-9'
+  'inline-flex h-7 w-7 items-center justify-center rounded bg-black/60 p-0 text-white hover:bg-danger-solid/90 pointer-coarse:h-9 pointer-coarse:w-9'
 const zoomLabelBtnInCell =
   'inline-flex h-7 min-w-[2.75rem] items-center justify-center rounded bg-black/60 px-1.5 text-center text-[11px] font-semibold leading-none tabular-nums text-white hover:bg-black/80 pointer-coarse:h-9 pointer-coarse:min-w-[3.25rem] pointer-coarse:text-xs'
 
@@ -38,7 +38,7 @@ const zoomLabelBtnInCell =
 const btnMenu =
   'inline-flex h-7 w-7 items-center justify-center rounded bg-white/10 p-0 text-white hover:bg-white/20 active:bg-white/25 pointer-coarse:h-9 pointer-coarse:w-9'
 const btnDangerMenu =
-  'inline-flex h-7 w-7 items-center justify-center rounded bg-white/10 p-0 text-white hover:bg-rose-700/90 active:bg-rose-700 pointer-coarse:h-9 pointer-coarse:w-9'
+  'inline-flex h-7 w-7 items-center justify-center rounded bg-white/10 p-0 text-white hover:bg-danger-solid/90 active:bg-danger-solid pointer-coarse:h-9 pointer-coarse:w-9'
 const zoomLabelBtnMenu =
   'inline-flex h-7 min-w-[2.75rem] items-center justify-center rounded bg-white/10 px-1.5 text-center text-[11px] font-semibold leading-none tabular-nums text-white hover:bg-white/20 active:bg-white/25 pointer-coarse:h-9 pointer-coarse:min-w-[3.25rem] pointer-coarse:text-xs'
 

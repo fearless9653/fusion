@@ -8,6 +8,7 @@ export {
 } from './boundaryLimits'
 export { fitAspectRect } from './fitAspectRect'
 export { ARTBOARD_LONG_EDGE, artboardScale, computeArtboardSize } from './computeArtboardSize'
+export { STAGE_GAP_FILL, STAGE_WATERMARK_INK } from './stageAppearance'
 export {
   DEFAULT_MIN_FRACTION,
   cellRectFromFractions,

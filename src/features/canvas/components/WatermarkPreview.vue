@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { WATERMARK_FONT_FAMILY } from '@/features/watermark'
+import { STAGE_WATERMARK_INK } from '@/shared/lib'
 
 defineProps<{
   mode: 'tile' | 'single'
@@ -22,7 +23,7 @@ defineProps<{
         transform: `rotate(${rotation}deg)`,
         fontFamily: WATERMARK_FONT_FAMILY,
         fontSize: `${fontSizePx}px`,
-        color: '#000',
+        color: STAGE_WATERMARK_INK,
       }"
     >
       <span
@@ -51,7 +52,7 @@ defineProps<{
           fontFamily: WATERMARK_FONT_FAMILY,
           fontSize: `${fontSizePx}px`,
           opacity,
-          color: '#000',
+          color: STAGE_WATERMARK_INK,
         }"
       >
         {{ text }}

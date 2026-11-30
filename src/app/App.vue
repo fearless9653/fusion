@@ -72,7 +72,7 @@ function onCycleTheme(): void {
 
 <template>
   <div class="flex h-dvh max-h-dvh flex-col overflow-hidden">
-    <header class="z-50 shrink-0 border-b border-border bg-surface">
+    <header class="z-header shrink-0 border-b border-border bg-surface">
       <!-- Fixed chrome height: h-8 (32) centered in 52px bar — avoids Firefox locale-switch jitter -->
       <div class="flex h-[3.25rem] items-center justify-between gap-4 px-4">
         <RouterLink
