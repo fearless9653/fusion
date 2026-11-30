@@ -9,6 +9,12 @@ import {
 } from '@/features/images'
 
 /**
+ * After the OS file dialog closes, a leftover click can land on the workspace.
+ * Ignore selection-clearing from that leftover event only.
+ */
+export const FILE_PICKER_DISMISS_GUARD_MS = 100
+
+/**
  * Hidden file input + per-cell drop: assign picked or dropped images
  * starting at a cell, filling empty cells forward.
  */
@@ -18,10 +24,23 @@ export function useCellFileAssign(
   cellFileInput: Ref<HTMLInputElement | null>,
 ) {
   const pendingCellUploadIndex = ref<number | null>(null)
+  let dismissGuardUntil = 0
+
+  function armFilePickerDismissGuard(): void {
+    dismissGuardUntil = Date.now() + FILE_PICKER_DISMISS_GUARD_MS
+  }
+
+  function isFilePickerDismissGuardActive(): boolean {
+    return Date.now() < dismissGuardUntil
+  }
 
   function openCellPicker(index: number): void {
     pendingCellUploadIndex.value = index
-    cellFileInput.value?.click()
+    const input = cellFileInput.value
+    input?.click()
+    // click() returns after the dialog closes; blur and guard the leftover click.
+    input?.blur()
+    armFilePickerDismissGuard()
   }
 
   async function assignFromFiles(files: File[], start: number): Promise<void> {
@@ -42,10 +61,13 @@ export function useCellFileAssign(
     pendingCellUploadIndex.value = null
     const files = imageFilesFromList(input.files)
     input.value = ''
+    input.blur()
+    armFilePickerDismissGuard()
     if (start === null) return
-    await assignFromFiles(files, start)
-    // Re-assert selection after OS file dialog (dismiss click may have cleared it).
+    // Restore selection now, before decode. Doing this after addFiles
+    // would overwrite a later click on empty workspace.
     collage.selectCell(start)
+    await assignFromFiles(files, start)
   }
 
   function onCellDragOver(event: DragEvent): void {
@@ -68,5 +90,6 @@ export function useCellFileAssign(
     onCellFilesSelected,
     onCellDragOver,
     onCellDrop,
+    isFilePickerDismissGuardActive,
   }
 }

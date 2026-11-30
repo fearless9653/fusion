@@ -25,11 +25,13 @@ const { t } = useI18n()
 const collage = useCollageStore()
 const registry = useImageRegistry()
 const cellFileInput = ref<HTMLInputElement | null>(null)
-const { openCellPicker, onCellFilesSelected, onCellDragOver, onCellDrop } = useCellFileAssign(
-  collage,
-  registry,
-  cellFileInput,
-)
+const {
+  openCellPicker,
+  onCellFilesSelected,
+  onCellDragOver,
+  onCellDrop,
+  isFilePickerDismissGuardActive,
+} = useCellFileAssign(collage, registry, cellFileInput)
 const stageEl = ref<HTMLElement | null>(null)
 const gridEl = ref<HTMLElement | null>(null)
 const stageSize = ref({ width: 0, height: 0 })
@@ -249,10 +251,32 @@ function clearCellSelection(): void {
   collage.selectCell(null)
 }
 
-function onStageClick(event: MouseEvent): void {
-  if (consumeBoardClickSuppression()) return
-  if (event.target !== event.currentTarget && !isWorkspacePanTarget(event.target)) return
-  clearCellSelection()
+function isWorkspaceBackgroundTarget(event: Event): boolean {
+  return event.target === event.currentTarget || isWorkspacePanTarget(event.target)
+}
+
+function onStagePointerDown(event: PointerEvent): void {
+  // Clear on press, not click: the leftover event after an OS file dialog is
+  // typically a click without a pointerdown on the page.
+  if (
+    !isFilePickerDismissGuardActive() &&
+    event.isPrimary !== false &&
+    (typeof event.button !== 'number' || event.button === 0) &&
+    isWorkspaceBackgroundTarget(event)
+  ) {
+    clearCellSelection()
+  }
+  onMatPointerDown(event)
+}
+
+function onStageClick(): void {
+  // Selection is cleared in onStagePointerDown. Drain pan suppression only.
+  consumeBoardClickSuppression()
+}
+
+function openCellPickerFromWorkspace(index: number): void {
+  openCellPicker(index)
+  stageEl.value?.focus({ preventScroll: true })
 }
 
 function onCellClick(index: number): void {
@@ -262,7 +286,7 @@ function onCellClick(index: number): void {
   collage.selectCell(index)
   // Empty cell → file picker (multi fills forward through empties)
   if (!cellHasImage(index)) {
-    openCellPicker(index)
+    openCellPickerFromWorkspace(index)
   }
 }
 
@@ -363,10 +387,11 @@ onUnmounted(() => {
     <div
       ref="stageEl"
       data-workspace-stage
-      class="relative min-h-0 flex-1 overflow-hidden touch-none"
+      tabindex="-1"
+      class="relative min-h-0 flex-1 overflow-hidden touch-none focus:outline-none"
       :class="panningBoard ? 'cursor-grabbing' : isOverflowing ? 'cursor-grab' : ''"
       @click="onStageClick"
-      @pointerdown="onMatPointerDown"
+      @pointerdown="onStagePointerDown"
       @pointermove="onMatPointerMove"
       @pointerup="endBoardDrag"
       @pointercancel="endBoardDrag"
