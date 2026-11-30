@@ -6,7 +6,6 @@ import type {
   AspectSource,
   CellImageAssignment,
   CellImagePosition,
-  CellImageTransform,
   CollageSessionState,
   CollageStyle,
   DownloadQuality,
@@ -28,10 +27,8 @@ import {
   DEFAULT_CELL_POSITION,
   DEFAULT_CELL_ROTATION,
   DEFAULT_CELL_SCALE,
-  cellTransformsEqual,
   isIdentityCellTransform,
   normalizeCellRotation,
-  resolveCellTransform,
   flipCellHorizontalScreen,
   flipCellVerticalScreen,
   rotateCellCw,
@@ -50,6 +47,12 @@ import {
   readPersistedStyle,
   writePersistedStyleJson,
 } from './stylePersistence'
+import { bakeIdUsedByAnyCell, cellBakeId, createOrientationBakeQueue } from './orientationBakeQueue'
+
+export {
+  ORIENTATION_BAKE_COALESCE_MS,
+  setOrientationBakeCoalesceMsForTests,
+} from './orientationBakeQueue'
 
 function cloneSession(state: CollageSessionState): CollageSessionState {
   // JSON round-trip: session is serializable and may be a Vue reactive proxy.
@@ -104,27 +107,6 @@ function resetFractionsForLayout(draft: CollageSessionState, layout: LayoutDefin
   draft.colFractions = createEqualFractions(layout.grid.cols)
 }
 
-function cellBakeId(cell: CellImageAssignment): string | null {
-  if (cell.imageId && cell.sourceImageId && cell.imageId !== cell.sourceImageId) {
-    return cell.imageId
-  }
-  return null
-}
-
-/** Coalesce window for rapid rotate/flip — bake only the latest pending target. */
-export const ORIENTATION_BAKE_COALESCE_MS = 120
-
-let orientationBakeCoalesceMsForTests: number | null = null
-
-/** Test helper: set coalesce delay (null restores default). */
-export function setOrientationBakeCoalesceMsForTests(ms: number | null): void {
-  orientationBakeCoalesceMsForTests = ms
-}
-
-function orientationBakeCoalesceMs(): number {
-  return orientationBakeCoalesceMsForTests ?? ORIENTATION_BAKE_COALESCE_MS
-}
-
 /** Debounce window for writing collage style to localStorage / IDB. */
 export const STYLE_PERSIST_DEBOUNCE_MS = 300
 
@@ -141,9 +123,6 @@ function stylePersistDebounceMs(): number {
 
 export const useCollageStore = defineStore('collage', () => {
   const sessionState = ref<CollageSessionState>(createDefaultSessionState())
-
-  /** Serialize orientation bakes so rapid clicks do not race. */
-  let bakeChain: Promise<void> = Promise.resolve()
 
   let stylePersistTimer: ReturnType<typeof setTimeout> | null = null
   let stylePersistChain: Promise<void> = Promise.resolve()
@@ -197,21 +176,6 @@ export const useCollageStore = defineStore('collage', () => {
     clearStylePersistTimer()
     stylePersistChain = stylePersistChain.then(() => flushPersistStyle()).catch(() => {})
     await stylePersistChain
-  }
-
-  /** Latest pending canonical orientation per cell (coalesce rapid clicks). */
-  const pendingOrientationByCell = new Map<number, CellImageTransform>()
-  /** Target currently being baked (so mid-flight clicks compose from it, not stale session). */
-  const inflightOrientationByCell = new Map<number, CellImageTransform>()
-  let coalesceTimer: ReturnType<typeof setTimeout> | null = null
-  let coalesceWaiters: Array<{
-    resolve: () => void
-    reject: (reason?: unknown) => void
-  }> = []
-
-  function bakeIdUsedByAnyCell(bakeId: string, draft?: CollageSessionState): boolean {
-    const cells = draft?.cellImages ?? session.value.cellImages
-    return cells.some((c) => c.imageId === bakeId)
   }
 
   const session = computed(() => sessionState.value)
@@ -280,16 +244,15 @@ export const useCollageStore = defineStore('collage', () => {
     commit(draft)
   }
 
-  /** Run the next bake whether the previous task fulfilled or rejected. */
-  function enqueueBake(task: () => Promise<void>): Promise<void> {
-    bakeChain = bakeChain.then(task, task)
-    return bakeChain
-  }
+  const bakeQueue = createOrientationBakeQueue({
+    getSession: () => session.value,
+    commit,
+    cloneSession,
+  })
 
   function setLayout(definition: LayoutDefinition): void {
     const parsed = parseLayoutDefinition(definition)
-    pendingOrientationByCell.clear()
-    inflightOrientationByCell.clear()
+    bakeQueue.clearPendingMaps()
     patchPresent((draft) => {
       draft.layout = parsed
       const { cells, orphanBakeIds } = resizeCellImages(draft.cellImages, parsed.cells.length)
@@ -301,7 +264,7 @@ export const useCollageStore = defineStore('collage', () => {
       if (orphanBakeIds.length > 0) {
         const registry = useImageRegistry()
         for (const bakeId of new Set(orphanBakeIds)) {
-          if (!bakeIdUsedByAnyCell(bakeId, draft)) registry.remove(bakeId)
+          if (!bakeIdUsedByAnyCell(bakeId, draft.cellImages)) registry.remove(bakeId)
         }
       }
     })
@@ -401,72 +364,10 @@ export const useCollageStore = defineStore('collage', () => {
     setStyle({ downloadQuality: quality })
   }
 
-  /**
-   * Ensure display imageId matches logical orientation vs sourceImageId.
-   * Canonicalizes transform (≤8), reuses existing derived for same source+canonical,
-   * identity → display === source and prior bake removed.
-   */
-  async function applyOrientationToCell(
-    draft: CellImageAssignment,
-    transform: CellImageTransform,
-    options?: { previousBakeId?: string | null; sessionDraft?: CollageSessionState },
-  ): Promise<void> {
-    const registry = useImageRegistry()
-    const canonical = toCanonicalCellTransform(transform)
-    const sourceId = draft.sourceImageId
-    draft.rotation = canonical.rotation
-    draft.flipX = canonical.flipX
-    draft.flipY = canonical.flipY
-    if (!sourceId) {
-      draft.imageId = null
-      return
-    }
-    const dropBake = (bakeId: string | null | undefined) => {
-      if (!bakeId || bakeId === sourceId) return
-      // Ignore the cell we are retargeting — its imageId still points at the old bake.
-      if (options?.sessionDraft) {
-        const usedElsewhere = options.sessionDraft.cellImages.some(
-          (c) => c !== draft && c.imageId === bakeId,
-        )
-        if (usedElsewhere) return
-      }
-      registry.remove(bakeId)
-    }
-    if (isIdentityCellTransform(canonical)) {
-      dropBake(options?.previousBakeId)
-      if (draft.imageId && draft.imageId !== sourceId) dropBake(draft.imageId)
-      draft.imageId = sourceId
-      return
-    }
-    const source = registry.get(sourceId)
-    if (!source) {
-      // Stub / missing registry entry (tests): keep logical params, display source id.
-      draft.imageId = sourceId
-      return
-    }
-    // Reuse in-place bake when display already matches source+canonical.
-    if (
-      draft.imageId &&
-      draft.imageId !== sourceId &&
-      registry.get(draft.imageId)?.bakeTransform &&
-      cellTransformsEqual(registry.get(draft.imageId)!.bakeTransform, canonical)
-    ) {
-      return
-    }
-    const baked = await registry.addBakedFrom(sourceId, canonical)
-    if (options?.previousBakeId && options.previousBakeId !== baked.id) {
-      dropBake(options.previousBakeId)
-    } else if (draft.imageId && draft.imageId !== sourceId && draft.imageId !== baked.id) {
-      dropBake(draft.imageId)
-    }
-    draft.imageId = baked.id
-  }
-
   function assignImage(cellIndex: number, imageId: string | null): void {
     const previous = session.value.cellImages[cellIndex]
     if (!previous) return
-    pendingOrientationByCell.delete(cellIndex)
-    inflightOrientationByCell.delete(cellIndex)
+    bakeQueue.clearPendingForCell(cellIndex)
     const previousBakeId = cellBakeId(previous)
     const logical = toCanonicalCellTransform(previous)
     // Common path: no orientation bake — commit synchronously for UI/tests.
@@ -481,7 +382,7 @@ export const useCollageStore = defineStore('collage', () => {
       return
     }
     // Replacing an oriented cell: re-bake from the new source; queue to avoid races.
-    void enqueueBake(async () => {
+    void bakeQueue.enqueueBake(async () => {
       const draft = cloneSession(session.value)
       const cell = draft.cellImages[cellIndex]
       if (!cell) return
@@ -489,7 +390,7 @@ export const useCollageStore = defineStore('collage', () => {
       cell.sourceImageId = imageId
       cell.imageId = imageId
       try {
-        await applyOrientationToCell(cell, logical, { sessionDraft: draft })
+        await bakeQueue.applyOrientationToCell(cell, logical, { sessionDraft: draft })
       } catch {
         cell.imageId = imageId
         showToastKey('collage.orientationBakeFailed', 'error')
@@ -500,8 +401,7 @@ export const useCollageStore = defineStore('collage', () => {
 
   /** Clear image assignment; reset pan/scale/rotate/flip to defaults. */
   function clearCellImage(cellIndex: number): void {
-    pendingOrientationByCell.delete(cellIndex)
-    inflightOrientationByCell.delete(cellIndex)
+    bakeQueue.clearPendingForCell(cellIndex)
     patchPresent((draft) => {
       const cell = draft.cellImages[cellIndex]
       if (!cell) return
@@ -509,7 +409,7 @@ export const useCollageStore = defineStore('collage', () => {
       cell.sourceImageId = null
       cell.imageId = null
       resetCellVisualConfig(cell)
-      if (bakeId && !bakeIdUsedByAnyCell(bakeId, draft)) {
+      if (bakeId && !bakeIdUsedByAnyCell(bakeId, draft.cellImages)) {
         useImageRegistry().remove(bakeId)
       }
     })
@@ -532,8 +432,7 @@ export const useCollageStore = defineStore('collage', () => {
     ) {
       return
     }
-    pendingOrientationByCell.clear()
-    inflightOrientationByCell.clear()
+    bakeQueue.clearPendingMaps()
     patchPresent((draft) => {
       const bakeIds = new Set<string>()
       for (const cell of draft.cellImages) {
@@ -585,96 +484,9 @@ export const useCollageStore = defineStore('collage', () => {
     setCellScale(cellIndex, clampCellScale(cell.scale) + delta)
   }
 
-  async function flushPendingOrientations(): Promise<void> {
-    while (pendingOrientationByCell.size > 0) {
-      const batch = new Map(pendingOrientationByCell)
-      pendingOrientationByCell.clear()
-      for (const [cellIndex, transform] of batch) {
-        // A newer click may have re-queued this cell while we baked others.
-        if (pendingOrientationByCell.has(cellIndex)) continue
-        const current = session.value.cellImages[cellIndex]
-        if (!current) {
-          inflightOrientationByCell.delete(cellIndex)
-          continue
-        }
-        const previousBakeId = cellBakeId(current)
-        const draft = cloneSession(session.value)
-        const cell = draft.cellImages[cellIndex]
-        if (!cell) {
-          inflightOrientationByCell.delete(cellIndex)
-          continue
-        }
-        if (!cell.sourceImageId && cell.imageId) cell.sourceImageId = cell.imageId
-        inflightOrientationByCell.set(cellIndex, transform)
-        try {
-          await applyOrientationToCell(cell, transform, {
-            previousBakeId,
-            sessionDraft: draft,
-          })
-          commit(draft)
-        } catch {
-          const fallback = cloneSession(session.value)
-          const fallbackCell = fallback.cellImages[cellIndex]
-          if (fallbackCell?.sourceImageId) {
-            const display = fallbackCell.imageId
-            const displayOk = Boolean(display && useImageRegistry().get(display))
-            if (!displayOk) {
-              fallbackCell.imageId = fallbackCell.sourceImageId
-              commit(fallback)
-            }
-          }
-          showToastKey('collage.orientationBakeFailed', 'error')
-        } finally {
-          inflightOrientationByCell.delete(cellIndex)
-        }
-      }
-    }
-  }
-
-  function scheduleCoalescedOrientationBake(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      coalesceWaiters.push({ resolve, reject })
-      if (coalesceTimer) clearTimeout(coalesceTimer)
-      const delay = orientationBakeCoalesceMs()
-      coalesceTimer = setTimeout(() => {
-        coalesceTimer = null
-        const waiters = coalesceWaiters
-        coalesceWaiters = []
-        void enqueueBake(flushPendingOrientations).then(
-          () => {
-            for (const w of waiters) w.resolve()
-          },
-          (err) => {
-            for (const w of waiters) w.reject(err)
-          },
-        )
-      }, delay)
-    })
-  }
-
-  /**
-   * Queue a canonical orientation target for a cell.
-   * Rapid clicks only keep the latest pending target (coalesce); a light
-   * coalesce window (~120ms) avoids flooding bakes — coalesce is primary.
-   */
-  function queueCellOrientation(
-    cellIndex: number,
-    updater: (current: CellImageTransform) => CellImageTransform,
-  ): Promise<void> {
-    const cell = session.value.cellImages[cellIndex]
-    if (!cell?.sourceImageId && !cell?.imageId) return Promise.resolve()
-    const base =
-      pendingOrientationByCell.get(cellIndex) ??
-      inflightOrientationByCell.get(cellIndex) ??
-      toCanonicalCellTransform(resolveCellTransform(cell))
-    const next = toCanonicalCellTransform(updater(base))
-    pendingOrientationByCell.set(cellIndex, next)
-    return scheduleCoalescedOrientationBake()
-  }
-
   /** Clockwise 90° logical rotation; eager-bakes display from source. */
   async function rotateCellImageCw(cellIndex: number): Promise<void> {
-    await queueCellOrientation(cellIndex, (current) => ({
+    await bakeQueue.queueCellOrientation(cellIndex, (current) => ({
       ...current,
       rotation: rotateCellCw(current.rotation),
     }))
@@ -682,12 +494,12 @@ export const useCollageStore = defineStore('collage', () => {
 
   /** Toggle screen-space horizontal mirror (左右 / left-right on screen); eager-bake. */
   async function flipCellImageX(cellIndex: number): Promise<void> {
-    await queueCellOrientation(cellIndex, (current) => flipCellHorizontalScreen(current))
+    await bakeQueue.queueCellOrientation(cellIndex, (current) => flipCellHorizontalScreen(current))
   }
 
   /** Toggle screen-space vertical mirror (上下 / up-down on screen); eager-bake. */
   async function flipCellImageY(cellIndex: number): Promise<void> {
-    await queueCellOrientation(cellIndex, (current) => flipCellVerticalScreen(current))
+    await bakeQueue.queueCellOrientation(cellIndex, (current) => flipCellVerticalScreen(current))
   }
 
   function setRowFractions(fractions: number[]): void {
@@ -811,13 +623,7 @@ export const useCollageStore = defineStore('collage', () => {
 
   /** Replace the session with a fresh default (tests / hard reset). */
   function resetSession(): void {
-    pendingOrientationByCell.clear()
-    inflightOrientationByCell.clear()
-    if (coalesceTimer) {
-      clearTimeout(coalesceTimer)
-      coalesceTimer = null
-    }
-    coalesceWaiters = []
+    bakeQueue.resetPending()
     clearStylePersistTimer()
     styleHydrated = false
     sessionState.value = createDefaultSessionState()
