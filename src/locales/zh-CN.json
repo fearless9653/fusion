@@ -124,6 +124,8 @@
     "settings": "网格设置",
     "settingsHint": "设置行列后初始化；点击空格添加块，拖动移动，右下角缩放。",
     "name": "布局名称",
+    "defaultName": "自定义",
+    "defaultNameWithGrid": "自定义 {rows}×{cols}",
     "rows": "行数",
     "cols": "列数",
     "initGrid": "初始化网格",
@@ -148,7 +150,18 @@
     "copyJsonDone": "已复制 JSON",
     "copyJsonFailed": "复制失败",
     "jsonTooLarge": "JSON 过大（上限 256 KiB）",
-    "persistFailed": "自定义布局保存失败（存储空间不足）"
+    "persistFailed": "自定义布局保存失败（存储空间不足）",
+    "errors": {
+      "noBlockSelected": "未选中块",
+      "outOfBounds": "单元格超出网格范围",
+      "overlap": "单元格与已有块重叠",
+      "notFound": "未找到指定单元格",
+      "invalid": "单元格尺寸无效",
+      "jsonEmpty": "JSON 文本为空",
+      "jsonInvalid": "JSON 无效",
+      "validationFailed": "布局校验失败",
+      "incompleteCoverage": "需完整覆盖网格后才能使用此布局"
+    }
   },
   "notFound": {
     "title": "页面不存在",

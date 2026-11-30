@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { layoutEditorErrorKey } from '../layoutEditorErrors'
 import { useLayoutEditorStore } from '../layoutEditorStore'
 
 const { t } = useI18n()
@@ -216,7 +217,7 @@ onUnmounted(() => {
       </div>
     </div>
     <p v-if="editor.lastOpError" class="text-center text-xs text-warning-fg">
-      {{ editor.lastOpError }}
+      {{ t(layoutEditorErrorKey(editor.lastOpError)) }}
     </p>
   </div>
 </template>

@@ -7,6 +7,7 @@ import {
   CUSTOM_LAYOUT_DRAFT_KEY,
   CUSTOM_LAYOUT_HANDOFF_KEY,
   clearCustomLayoutHandoff,
+  defaultCustomLayoutName,
   readCustomLayoutHandoff,
   useLayoutEditorStore,
 } from './index'
@@ -30,7 +31,7 @@ describe('useLayoutEditorStore', () => {
     expect(store.selectedIndex).toBe(0)
     expect(store.addUnitAt(0, 0)).toBe(false)
     expect(store.cells).toHaveLength(1)
-    expect(store.lastOpError).toMatch(/overlap/i)
+    expect(store.lastOpError).toBe('overlap')
   })
 
   it('selects, moves, resizes with collision rejection, and deletes', () => {
@@ -83,7 +84,7 @@ describe('useLayoutEditorStore', () => {
     store.addUnitAt(0, 0)
     expect(store.useThisLayout()).toBeNull()
     expect(readCustomLayoutHandoff()).toBeNull()
-    expect(store.lastOpError).toMatch(/fully cover/i)
+    expect(store.lastOpError).toBe('incomplete_coverage')
   })
 
   it('round-trips jsonPreview through importJson after grid edits', () => {
@@ -138,7 +139,8 @@ describe('useLayoutEditorStore', () => {
     expect(store.fullCoverage).toBe(true)
 
     expect(store.importJson('{bad')).toBe(false)
-    expect(store.validationErrors[0]).toMatch(/Invalid JSON/)
+    expect(store.lastOpError).toBe('json_invalid')
+    expect(store.validationErrors).toEqual([])
 
     expect(
       store.importJson(
@@ -152,6 +154,7 @@ describe('useLayoutEditorStore', () => {
         }),
       ),
     ).toBe(false)
+    expect(store.lastOpError).toBe('json_validation_failed')
     expect(store.validationErrors.length).toBeGreaterThan(0)
   })
 
@@ -161,7 +164,7 @@ describe('useLayoutEditorStore', () => {
     expect(store.name.length).toBe(LAYOUT_STRING_MAX)
     expect(store.name).toBe('A'.repeat(LAYOUT_STRING_MAX))
     store.setName('   ')
-    expect(store.name).toBe('Custom')
+    expect(store.name).toBe(defaultCustomLayoutName())
   })
 
   it('autosaves draft and restores via loadDraftOrDefault', () => {
@@ -197,7 +200,17 @@ describe('useLayoutEditorStore', () => {
     store.initGrid(2, 2)
     const huge = '{"x":"' + 'a'.repeat(LAYOUT_JSON_MAX_BYTES) + '"}'
     expect(store.importJson(huge)).toBe(false)
-    expect(store.lastOpError).toMatch(/256 KiB/)
-    expect(store.validationErrors[0]).toMatch(/256 KiB/)
+    expect(store.lastOpError).toBe('json_too_large')
+    expect(store.validationErrors).toEqual([])
+  })
+
+  it('records no_block_selected when no cell is active', () => {
+    const store = useLayoutEditorStore()
+    store.initGrid(2, 2)
+    expect(store.deleteSelected()).toBe(false)
+    expect(store.lastOpError).toBe('no_block_selected')
+    expect(store.importJson('')).toBe(false)
+    expect(store.lastOpError).toBe('json_empty')
+    expect(store.validationErrors).toEqual([])
   })
 })

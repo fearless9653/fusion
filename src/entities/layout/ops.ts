@@ -1,9 +1,10 @@
 import type { LayoutCell, LayoutDefinition, LayoutGrid } from './types'
 
+export type LayoutOpReason = 'out_of_bounds' | 'overlap' | 'not_found' | 'invalid'
+
 export type LayoutOpFailure = {
   ok: false
-  reason: 'out_of_bounds' | 'overlap' | 'not_found' | 'invalid'
-  message: string
+  reason: LayoutOpReason
 }
 
 export type LayoutOpSuccess = {
@@ -127,17 +128,17 @@ export function addCell(
   cell: LayoutCell,
 ): LayoutOpResult {
   if (!inBounds(cell, grid)) {
-    return { ok: false, reason: 'out_of_bounds', message: 'Cell is out of bounds' }
+    return { ok: false, reason: 'out_of_bounds' }
   }
   if (overlapsAny(cell, cells)) {
-    return { ok: false, reason: 'overlap', message: 'Cell overlaps an existing cell' }
+    return { ok: false, reason: 'overlap' }
   }
   return { ok: true, cells: [...cells, { ...cell }] }
 }
 
 export function removeCell(cells: ReadonlyArray<LayoutCell>, index: number): LayoutOpResult {
   if (index < 0 || index >= cells.length) {
-    return { ok: false, reason: 'not_found', message: `No cell at index ${index}` }
+    return { ok: false, reason: 'not_found' }
   }
   return { ok: true, cells: cells.filter((_, i) => i !== index) }
 }
@@ -150,7 +151,7 @@ export function moveCell(
 ): LayoutOpResult {
   const current = cells[index]
   if (!current) {
-    return { ok: false, reason: 'not_found', message: `No cell at index ${index}` }
+    return { ok: false, reason: 'not_found' }
   }
   const moved: LayoutCell = {
     ...current,
@@ -158,10 +159,10 @@ export function moveCell(
     col: to.col,
   }
   if (!inBounds(moved, grid)) {
-    return { ok: false, reason: 'out_of_bounds', message: 'Moved cell is out of bounds' }
+    return { ok: false, reason: 'out_of_bounds' }
   }
   if (overlapsAny(moved, cells, index)) {
-    return { ok: false, reason: 'overlap', message: 'Moved cell overlaps another cell' }
+    return { ok: false, reason: 'overlap' }
   }
   const next = cells.map((cell, i) => (i === index ? moved : { ...cell }))
   return { ok: true, cells: next }
@@ -175,10 +176,10 @@ export function resizeCell(
 ): LayoutOpResult {
   const current = cells[index]
   if (!current) {
-    return { ok: false, reason: 'not_found', message: `No cell at index ${index}` }
+    return { ok: false, reason: 'not_found' }
   }
   if (size.rowSpan < 1 || size.colSpan < 1) {
-    return { ok: false, reason: 'invalid', message: 'rowSpan and colSpan must be >= 1' }
+    return { ok: false, reason: 'invalid' }
   }
   const resized: LayoutCell = {
     ...current,
@@ -186,10 +187,10 @@ export function resizeCell(
     colSpan: size.colSpan,
   }
   if (!inBounds(resized, grid)) {
-    return { ok: false, reason: 'out_of_bounds', message: 'Resized cell is out of bounds' }
+    return { ok: false, reason: 'out_of_bounds' }
   }
   if (overlapsAny(resized, cells, index)) {
-    return { ok: false, reason: 'overlap', message: 'Resized cell overlaps another cell' }
+    return { ok: false, reason: 'overlap' }
   }
   const next = cells.map((cell, i) => (i === index ? resized : { ...cell }))
   return { ok: true, cells: next }

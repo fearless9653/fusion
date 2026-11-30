@@ -83,8 +83,14 @@ describe('cell ops', () => {
 
   it('addCell rejects overlap and out-of-bounds', () => {
     const cells: LayoutCell[] = [{ row: 0, col: 0, rowSpan: 1, colSpan: 1 }]
-    expect(addCell(grid2, cells, { row: 0, col: 0, rowSpan: 1, colSpan: 1 }).ok).toBe(false)
-    expect(addCell(grid2, cells, { row: 2, col: 0, rowSpan: 1, colSpan: 1 }).ok).toBe(false)
+    expect(addCell(grid2, cells, { row: 0, col: 0, rowSpan: 1, colSpan: 1 })).toEqual({
+      ok: false,
+      reason: 'overlap',
+    })
+    expect(addCell(grid2, cells, { row: 2, col: 0, rowSpan: 1, colSpan: 1 })).toEqual({
+      ok: false,
+      reason: 'out_of_bounds',
+    })
     const ok = addCell(grid2, cells, { row: 0, col: 1, rowSpan: 1, colSpan: 1 })
     expect(ok.ok).toBe(true)
     if (ok.ok) expect(ok.cells).toHaveLength(2)

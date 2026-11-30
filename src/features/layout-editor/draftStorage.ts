@@ -1,5 +1,6 @@
 import type { LayoutCell, LayoutGrid } from '@/entities/layout'
 import { inBounds } from '@/entities/layout'
+import { defaultCustomLayoutName } from './defaultLayoutName'
 
 /** localStorage key for editor draft autosave (optional UX). */
 export const CUSTOM_LAYOUT_DRAFT_KEY = 'fusion:custom-layout-draft'
@@ -43,7 +44,8 @@ export function readLayoutEditorDraft(): LayoutEditorDraft | null {
     return {
       schemaVersion: 1,
       id: typeof parsed.id === 'string' && parsed.id ? parsed.id : `custom_${Date.now()}`,
-      name: typeof parsed.name === 'string' && parsed.name ? parsed.name : 'Custom',
+      name:
+        typeof parsed.name === 'string' && parsed.name ? parsed.name : defaultCustomLayoutName(),
       grid: { rows, cols },
       cells: parsed.cells
         .map((c) => ({

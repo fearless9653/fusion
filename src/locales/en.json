@@ -124,6 +124,8 @@
     "settings": "Grid settings",
     "settingsHint": "Set rows/cols then init. Click empty cells to add; drag to move; SE handle to resize.",
     "name": "Layout name",
+    "defaultName": "Custom",
+    "defaultNameWithGrid": "Custom {rows}×{cols}",
     "rows": "Rows",
     "cols": "Cols",
     "initGrid": "Init grid",
@@ -148,7 +150,18 @@
     "copyJsonDone": "JSON copied",
     "copyJsonFailed": "Could not copy JSON",
     "jsonTooLarge": "JSON is too large (max 256 KiB)",
-    "persistFailed": "Could not save the custom layout (storage full)"
+    "persistFailed": "Could not save the custom layout (storage full)",
+    "errors": {
+      "noBlockSelected": "No block selected",
+      "outOfBounds": "Cell is out of bounds",
+      "overlap": "Cell overlaps an existing cell",
+      "notFound": "No cell found at the given index",
+      "invalid": "Invalid cell size",
+      "jsonEmpty": "JSON text is empty",
+      "jsonInvalid": "Invalid JSON",
+      "validationFailed": "Layout validation failed",
+      "incompleteCoverage": "Layout must fully cover the grid before use"
+    }
   },
   "notFound": {
     "title": "Page not found",

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
 import { downloadBlob } from '@/features/export'
 import { showToast } from '@/shared/ui'
 import { LAYOUT_JSON_MAX_BYTES } from '@/shared/lib/boundaryLimits'
+import { isJsonImportError, layoutEditorErrorKey } from '../layoutEditorErrors'
 import { useLayoutEditorStore } from '../layoutEditorStore'
 
 const { t } = useI18n()
@@ -15,6 +16,15 @@ const importText = ref(editor.jsonPreview)
 const jsonDirty = ref(false)
 const copiedFlash = ref(false)
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+const jsonErrorItems = computed(() => {
+  const items: string[] = []
+  if (isJsonImportError(editor.lastOpError)) {
+    items.push(t(layoutEditorErrorKey(editor.lastOpError)))
+  }
+  items.push(...editor.validationErrors)
+  return items
+})
 
 watch(
   () => editor.jsonPreview,
@@ -47,7 +57,7 @@ async function onFileChange(event: Event): Promise<void> {
   importText.value = text
   jsonDirty.value = false
   const ok = editor.importJson(text)
-  if (!ok && editor.lastOpError?.includes('256 KiB')) {
+  if (!ok && editor.lastOpError === 'json_too_large') {
     showToast(t('customLayout.jsonTooLarge'), 'error')
   }
 }
@@ -68,7 +78,7 @@ function applyPaste(): void {
     jsonDirty.value = false
     return
   }
-  if (editor.lastOpError?.includes('256 KiB')) {
+  if (editor.lastOpError === 'json_too_large') {
     showToast(t('customLayout.jsonTooLarge'), 'error')
   }
 }
@@ -159,10 +169,10 @@ async function copyJson(): Promise<void> {
     </div>
 
     <ul
-      v-if="editor.validationErrors.length"
+      v-if="jsonErrorItems.length"
       class="max-h-28 list-disc overflow-y-auto rounded-md border border-danger bg-danger-muted px-4 py-2 text-xs text-danger-fg"
     >
-      <li v-for="(err, i) in editor.validationErrors" :key="i">{{ err }}</li>
+      <li v-for="(err, i) in jsonErrorItems" :key="i">{{ err }}</li>
     </ul>
   </section>
 </template>

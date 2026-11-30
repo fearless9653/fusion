@@ -19,11 +19,13 @@ import {
   readLayoutEditorDraft,
   writeLayoutEditorDraft,
 } from './draftStorage'
+import { defaultCustomLayoutName } from './defaultLayoutName'
+import type { LayoutEditorErrorCode } from './layoutEditorErrors'
 import { rememberAppliedCustomLayout } from '@/features/canvas/customLayoutRegistry'
 import { showToastKey } from '@/shared/ui'
 import { writeCustomLayoutHandoff } from './handoff'
 import { normalizeLayoutJsonText } from './jsonText'
-import { LAYOUT_JSON_MAX_BYTES, isLayoutJsonOversize } from '@/shared/lib/boundaryLimits'
+import { isLayoutJsonOversize } from '@/shared/lib/boundaryLimits'
 
 export const DEFAULT_EDITOR_ROWS = 6
 export const DEFAULT_EDITOR_COLS = 6
@@ -54,15 +56,15 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
   const cells = ref<LayoutCell[]>([])
   const selectedIndex = ref<number | null>(null)
   const id = ref(newLayoutId())
-  const name = ref('Custom')
-  const lastOpError = ref<string | null>(null)
+  const name = ref(defaultCustomLayoutName())
+  const lastOpError = ref<LayoutEditorErrorCode | null>(null)
   const validationErrors = ref<string[]>([])
 
   const layout = computed<LayoutDefinition>(() =>
     withSyncedImageCount({
       schemaVersion: 1,
       id: id.value,
-      name: name.value || 'Custom',
+      name: name.value || defaultCustomLayoutName(),
       imageCount: cells.value.length,
       grid: { rows: rows.value, cols: cols.value },
       cells: cells.value,
@@ -103,21 +105,26 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
     persistDraft()
   }
 
-  function rejectOp(failure: LayoutOpFailure): false {
-    lastOpError.value = failure.message
+  function setOpError(code: LayoutEditorErrorCode, issues: string[] = []): false {
+    lastOpError.value = code
+    validationErrors.value = issues
     return false
+  }
+
+  function rejectOp(failure: LayoutOpFailure): false {
+    return setOpError(failure.reason)
   }
 
   function initGrid(nextRows: number, nextCols: number): void {
     rows.value = clampGrid(nextRows)
     cols.value = clampGrid(nextCols)
     id.value = newLayoutId()
-    name.value = `Custom ${rows.value}×${cols.value}`
+    name.value = defaultCustomLayoutName(rows.value, cols.value)
     applyCells(createEmptyGridCells(rows.value, cols.value), null)
   }
 
   function setName(value: string): void {
-    const trimmed = value.trim() || 'Custom'
+    const trimmed = value.trim() || defaultCustomLayoutName()
     name.value = trimmed.slice(0, LAYOUT_STRING_MAX)
     persistDraft()
   }
@@ -153,8 +160,7 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
 
   function deleteSelected(): boolean {
     if (selectedIndex.value === null) {
-      lastOpError.value = 'No block selected'
-      return false
+      return setOpError('no_block_selected')
     }
     const result = removeCell(cells.value, selectedIndex.value)
     if (!result.ok) return rejectOp(result)
@@ -164,8 +170,7 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
 
   function moveSelected(toRow: number, toCol: number): boolean {
     if (selectedIndex.value === null) {
-      lastOpError.value = 'No block selected'
-      return false
+      return setOpError('no_block_selected')
     }
     const result = moveCell(
       { rows: rows.value, cols: cols.value },
@@ -180,8 +185,7 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
 
   function resizeSelected(rowSpan: number, colSpan: number): boolean {
     if (selectedIndex.value === null) {
-      lastOpError.value = 'No block selected'
-      return false
+      return setOpError('no_block_selected')
     }
     const result = resizeCell(
       { rows: rows.value, cols: cols.value },
@@ -206,17 +210,13 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
   }
 
   function rejectJsonTooLarge(): void {
-    const msg = `JSON exceeds ${LAYOUT_JSON_MAX_BYTES} bytes (256 KiB limit)`
-    validationErrors.value = [msg]
-    lastOpError.value = msg
+    setOpError('json_too_large')
   }
 
   function importJson(text: string): boolean {
     const normalized = normalizeLayoutJsonText(text)
     if (!normalized) {
-      validationErrors.value = ['JSON text is empty']
-      lastOpError.value = 'JSON text is empty'
-      return false
+      return setOpError('json_empty')
     }
     if (isLayoutJsonOversize(normalized)) {
       rejectJsonTooLarge()
@@ -228,15 +228,11 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
       // Allow double-encoded JSON strings
       if (typeof raw === 'string') raw = JSON.parse(raw)
     } catch {
-      validationErrors.value = ['Invalid JSON']
-      lastOpError.value = 'Invalid JSON'
-      return false
+      return setOpError('json_invalid')
     }
     const parsed = safeParseLayoutDefinition(raw)
     if (!parsed.success) {
-      validationErrors.value = formatZodIssues(parsed.error.issues)
-      lastOpError.value = 'Layout validation failed'
-      return false
+      return setOpError('json_validation_failed', formatZodIssues(parsed.error.issues))
     }
     const data = parsed.data as LayoutDefinition
     rows.value = data.grid.rows
@@ -264,7 +260,7 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
   function useThisLayout(): LayoutDefinition | null {
     const def = layout.value
     if (!isFullCoverage(def)) {
-      lastOpError.value = 'Layout must fully cover the grid before use'
+      setOpError('incomplete_coverage')
       return null
     }
     const remembered = rememberAppliedCustomLayout(def)
@@ -285,7 +281,7 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
     rows.value = clampGrid(draft.grid.rows)
     cols.value = clampGrid(draft.grid.cols)
     id.value = draft.id.slice(0, LAYOUT_STRING_MAX)
-    name.value = (draft.name.trim() || 'Custom').slice(0, LAYOUT_STRING_MAX)
+    name.value = (draft.name.trim() || defaultCustomLayoutName()).slice(0, LAYOUT_STRING_MAX)
     const grid = { rows: rows.value, cols: cols.value }
     cells.value = draft.cells.map((c) => ({ ...c })).filter((c) => inBounds(c, grid))
     const sel = draft.selectedIndex

@@ -19,3 +19,10 @@ export {
   MIN_GRID,
   useLayoutEditorStore,
 } from './layoutEditorStore'
+export type { LayoutEditorErrorCode } from './layoutEditorErrors'
+export {
+  isJsonImportError,
+  layoutEditorErrorKey,
+  LAYOUT_EDITOR_ERROR_KEYS,
+} from './layoutEditorErrors'
+export { defaultCustomLayoutName } from './defaultLayoutName'

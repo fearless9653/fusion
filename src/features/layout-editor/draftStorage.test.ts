@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { persistLocale } from '@/shared/ui/locale'
+import { defaultCustomLayoutName } from './defaultLayoutName'
 import {
   CUSTOM_LAYOUT_DRAFT_KEY,
   clearLayoutEditorDraft,
@@ -38,5 +40,22 @@ describe('draftStorage', () => {
     })
     clearLayoutEditorDraft()
     expect(localStorage.getItem(CUSTOM_LAYOUT_DRAFT_KEY)).toBeNull()
+  })
+
+  it('fills a missing name from the Custom token', () => {
+    persistLocale('en')
+    localStorage.setItem(
+      CUSTOM_LAYOUT_DRAFT_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        id: 'custom_1',
+        name: '',
+        grid: { rows: 1, cols: 1 },
+        cells: [{ row: 0, col: 0, rowSpan: 1, colSpan: 1 }],
+        selectedIndex: null,
+        savedAt: '2026-11-30T00:00:00.000Z',
+      }),
+    )
+    expect(readLayoutEditorDraft()?.name).toBe(defaultCustomLayoutName())
   })
 })

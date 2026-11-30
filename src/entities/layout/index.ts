@@ -24,7 +24,7 @@ export {
   totalCoverage,
   withSyncedImageCount,
 } from './ops'
-export type { LayoutOpFailure, LayoutOpResult, LayoutOpSuccess } from './ops'
+export type { LayoutOpFailure, LayoutOpReason, LayoutOpResult, LayoutOpSuccess } from './ops'
 export {
   ensureTemplateCatalog,
   getTemplate,
