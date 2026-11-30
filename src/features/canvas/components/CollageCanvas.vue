@@ -3,48 +3,33 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ZoomIn, ZoomOut } from '@lucide/vue'
 import CellChrome from '@/features/canvas/components/CellChrome.vue'
+import WatermarkPreview from '@/features/canvas/components/WatermarkPreview.vue'
 import { useGutterDrag } from '@/features/canvas/composables/useGutterDrag'
+import { useCellFileAssign } from '@/features/canvas/composables/useCellFileAssign'
 import { useCellPointerInteractions } from '@/features/canvas/composables/useCellPointerInteractions'
 import { useWatermarkPreview } from '@/features/canvas/composables/useWatermarkPreview'
+import { useWorkspaceGestures } from '@/features/canvas/composables/useWorkspaceGestures'
 import { useWorkspaceViewport } from '@/features/canvas/composables/useWorkspaceViewport'
-import { WATERMARK_FONT_FAMILY } from '@/features/watermark'
 import { useCollageStore } from '../collageStore'
 import { emptyCellPlusSize } from '@/features/canvas/emptyCellPlusSize'
 import {
-  ctrlZeroIntent,
-  isBrowserPageZoomed,
-  measureBrowserPageZoom,
-} from '@/features/canvas/browserPageZoom'
-import {
-  isEditableTarget,
-  isFusionSidebarTarget,
-  isPointInStage,
   isWorkspaceAtFit,
   isWorkspacePanTarget,
-  isWorkspaceZoomControlsTarget,
   shouldShowWorkspaceZoomControls,
-  stagePointFromClient,
-  wheelPanDelta,
-  workspaceShortcut,
-  type Point,
 } from '@/features/canvas/workspaceCamera'
-import {
-  assignImagesFromIndex,
-  imageFilesFromList,
-  toastImageAddRejections,
-  isFileDrag,
-  useImageRegistry,
-} from '@/features/images'
+import { useImageRegistry } from '@/features/images'
 import { artboardScale, fractionsToCssTemplate } from '@/shared/lib'
 import { IconToolbarButton, showToast } from '@/shared/ui'
-
-const BOARD_DRAG_THRESHOLD_PX = 8
 
 const { t } = useI18n()
 const collage = useCollageStore()
 const registry = useImageRegistry()
 const cellFileInput = ref<HTMLInputElement | null>(null)
-const pendingCellUploadIndex = ref<number | null>(null)
+const { openCellPicker, onCellFilesSelected, onCellDragOver, onCellDrop } = useCellFileAssign(
+  collage,
+  registry,
+  cellFileInput,
+)
 const stageEl = ref<HTMLElement | null>(null)
 const gridEl = ref<HTMLElement | null>(null)
 const stageSize = ref({ width: 0, height: 0 })
@@ -70,10 +55,6 @@ const {
   canvasTransformStyle,
   fitToWindow,
   zoomStep,
-  zoomWheel,
-  zoomTo,
-  pan,
-  setPan,
 } = viewport
 
 const HOVER_POINTER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -185,6 +166,40 @@ const {
   flipVertical,
 } = cellPtr
 
+function selectedCellIndexFromEvent(event: Event): number | null {
+  const idx = collage.selectedCellIndex
+  if (idx === null) return null
+  if (!(event.target instanceof Element)) return null
+  const host = event.target.closest('[data-cell-index]') as HTMLElement | null
+  if (!host) return null
+  const raw = host.dataset.cellIndex
+  if (raw === undefined || raw === '') return null
+  return Number(raw) === idx ? idx : null
+}
+
+const {
+  panningBoard,
+  consumeBoardClickSuppression,
+  onMatPointerDown,
+  onMatPointerMove,
+  endBoardDrag,
+} = useWorkspaceGestures({
+  stageEl,
+  stageSize,
+  viewport,
+  cancelCellPointer,
+  cancelGutterDrag,
+  trySelectedCellWheel(event) {
+    const cellIndex = selectedCellIndexFromEvent(event)
+    if (cellIndex !== null && cellHasImage(cellIndex)) {
+      event.preventDefault()
+      onCellWheel(event, cellIndex)
+      return true
+    }
+    return false
+  },
+})
+
 const hasAnyCellImage = computed(() => collage.cellImages.some((c) => c.imageId !== null))
 
 function clearAllImages(): void {
@@ -234,33 +249,6 @@ function clearCellSelection(): void {
   collage.selectCell(null)
 }
 
-const boardDrag = ref<{
-  pointerId: number
-  startX: number
-  startY: number
-  originX: number
-  originY: number
-  moved: boolean
-} | null>(null)
-const panningBoard = computed(() => Boolean(boardDrag.value?.moved))
-let suppressBoardClick = false
-const pinchPointers = new Map<number, { x: number; y: number }>()
-let pinch: {
-  distance: number
-  scale: number
-  panX: number
-  panY: number
-  midX: number
-  midY: number
-} | null = null
-let gestureStartScale = 1
-
-function consumeBoardClickSuppression(): boolean {
-  if (!suppressBoardClick) return false
-  suppressBoardClick = false
-  return true
-}
-
 function onStageClick(event: MouseEvent): void {
   if (consumeBoardClickSuppression()) return
   if (event.target !== event.currentTarget && !isWorkspacePanTarget(event.target)) return
@@ -276,54 +264,6 @@ function onCellClick(index: number): void {
   if (!cellHasImage(index)) {
     openCellPicker(index)
   }
-}
-
-function openCellPicker(index: number): void {
-  pendingCellUploadIndex.value = index
-  cellFileInput.value?.click()
-}
-
-async function onCellFilesSelected(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const start = pendingCellUploadIndex.value
-  pendingCellUploadIndex.value = null
-  const files = imageFilesFromList(input.files)
-  input.value = ''
-  if (start === null || !files.length || !collage.layout) return
-  const { added, rejected } = await registry.addFiles(files)
-  toastImageAddRejections(rejected)
-  assignImagesFromIndex(
-    collage.cellImages,
-    added.map((img) => img.id),
-    start,
-    (i, id) => collage.assignImage(i, id),
-  )
-  // Re-assert selection after OS file dialog (dismiss click may have cleared it).
-  collage.selectCell(start)
-}
-
-function onCellDragOver(event: DragEvent): void {
-  if (!isFileDrag(event.dataTransfer)) return
-  event.preventDefault()
-  event.stopPropagation()
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-}
-
-async function onCellDrop(event: DragEvent, index: number): Promise<void> {
-  if (!isFileDrag(event.dataTransfer)) return
-  event.preventDefault()
-  event.stopPropagation()
-  collage.selectCell(index)
-  const files = imageFilesFromList(event.dataTransfer?.files)
-  if (!files.length || !collage.layout) return
-  const { added, rejected } = await registry.addFiles(files)
-  toastImageAddRejections(rejected)
-  assignImagesFromIndex(
-    collage.cellImages,
-    added.map((img) => img.id),
-    index,
-    (i, id) => collage.assignImage(i, id),
-  )
 }
 
 function clearCellImage(event: Event, index: number): void {
@@ -349,207 +289,6 @@ function onPointerUp(event: PointerEvent, index: number): void {
 function onPointerCancel(): void {
   cancelGutterDrag()
   cancelCellPointer()
-}
-
-function stageOriginFromClient(clientX: number, clientY: number): Point | undefined {
-  const el = stageEl.value
-  if (!el) return undefined
-  const rect = el.getBoundingClientRect()
-  const point = stagePointFromClient(clientX, clientY, rect)
-  if (!isPointInStage(point, { width: rect.width, height: rect.height })) return undefined
-  return point
-}
-
-function selectedCellIndexFromEvent(event: Event): number | null {
-  const idx = collage.selectedCellIndex
-  if (idx === null) return null
-  if (!(event.target instanceof Element)) return null
-  const host = event.target.closest('[data-cell-index]') as HTMLElement | null
-  if (!host) return null
-  const raw = host.dataset.cellIndex
-  if (raw === undefined || raw === '') return null
-  return Number(raw) === idx ? idx : null
-}
-
-function onWindowWheel(event: WheelEvent): void {
-  if (!(event.ctrlKey || event.metaKey)) return
-  if (isEditableTarget(event.target)) return
-  event.preventDefault()
-  if (isFusionSidebarTarget(event.target)) return
-  zoomWheel(event.deltaY, event.deltaMode, stageOriginFromClient(event.clientX, event.clientY))
-}
-
-function onStageWheel(event: WheelEvent): void {
-  if (event.ctrlKey || event.metaKey) return
-  if (
-    isEditableTarget(event.target) ||
-    isFusionSidebarTarget(event.target) ||
-    isWorkspaceZoomControlsTarget(event.target)
-  ) {
-    return
-  }
-  const cellIndex = selectedCellIndexFromEvent(event)
-  if (cellIndex !== null && cellHasImage(cellIndex)) {
-    event.preventDefault()
-    onCellWheel(event, cellIndex)
-    return
-  }
-  if (!isOverflowing.value) return
-  event.preventDefault()
-  const delta = wheelPanDelta(event)
-  pan(-delta.x, -delta.y)
-}
-
-function onWindowKeyDown(event: KeyboardEvent): void {
-  const action = workspaceShortcut(event)
-  if (!action) return
-  if (isEditableTarget(event.target)) return
-  if (action === 'zero') {
-    if (ctrlZeroIntent(measureBrowserPageZoom()) === 'restore-browser') return
-    event.preventDefault()
-    fitToWindow()
-    return
-  }
-  event.preventDefault()
-  zoomStep(action === 'in' ? 1 : -1)
-}
-
-function onMatPointerDown(event: PointerEvent): void {
-  if (event.isPrimary === false) return
-  if (typeof event.button === 'number' && event.button !== 0) return
-  if (pinchPointers.size >= 2) return
-  if (!isOverflowing.value) return
-  if (!isWorkspacePanTarget(event.target)) return
-  event.preventDefault()
-  boardDrag.value = {
-    pointerId: event.pointerId,
-    startX: event.clientX,
-    startY: event.clientY,
-    originX: camera.value.panX,
-    originY: camera.value.panY,
-    moved: false,
-  }
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-}
-
-function onMatPointerMove(event: PointerEvent): void {
-  const drag = boardDrag.value
-  if (!drag || drag.pointerId !== event.pointerId) return
-  const dx = event.clientX - drag.startX
-  const dy = event.clientY - drag.startY
-  if (!drag.moved && dx * dx + dy * dy >= BOARD_DRAG_THRESHOLD_PX * BOARD_DRAG_THRESHOLD_PX) {
-    drag.moved = true
-  }
-  if (!drag.moved) return
-  setPan(drag.originX + dx, drag.originY + dy)
-}
-
-function endBoardDrag(event: PointerEvent): void {
-  const drag = boardDrag.value
-  if (!drag || drag.pointerId !== event.pointerId) return
-  if (drag.moved) suppressBoardClick = true
-  boardDrag.value = null
-}
-
-function pinchMidpoint(): { mid: Point; distance: number } | null {
-  if (pinchPointers.size < 2) return null
-  const pts = [...pinchPointers.values()]
-  const a = pts[0]!
-  const b = pts[1]!
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-  return { mid, distance: Math.hypot(a.x - b.x, a.y - b.y) }
-}
-
-function onWindowPointerDown(event: PointerEvent): void {
-  if (event.pointerType === 'mouse') return
-  pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  if (pinchPointers.size < 2) return
-  if (isFusionSidebarTarget(event.target)) {
-    pinch = null
-    return
-  }
-  cancelCellPointer()
-  cancelGutterDrag()
-  boardDrag.value = null
-  const state = pinchMidpoint()
-  if (!state || state.distance < 1) return
-  const origin = stageOriginFromClient(state.mid.x, state.mid.y)
-  pinch = {
-    distance: state.distance,
-    scale: camera.value.scale,
-    panX: camera.value.panX,
-    panY: camera.value.panY,
-    midX: origin?.x ?? stageSize.value.width / 2,
-    midY: origin?.y ?? stageSize.value.height / 2,
-  }
-}
-
-function onWindowPointerMove(event: PointerEvent): void {
-  if (!pinchPointers.has(event.pointerId)) return
-  pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  if (!pinch) return
-  const state = pinchMidpoint()
-  if (!state || pinch.distance < 1) return
-  event.preventDefault()
-  const nextScale = pinch.scale * (state.distance / pinch.distance)
-  const origin = stageOriginFromClient(state.mid.x, state.mid.y) ?? {
-    x: pinch.midX,
-    y: pinch.midY,
-  }
-  zoomTo(nextScale, { x: pinch.midX, y: pinch.midY })
-  const dx = origin.x - pinch.midX
-  const dy = origin.y - pinch.midY
-  pan(dx, dy)
-  pinch.midX = origin.x
-  pinch.midY = origin.y
-}
-
-function onWindowPointerUp(event: PointerEvent): void {
-  pinchPointers.delete(event.pointerId)
-  if (pinchPointers.size < 2) pinch = null
-}
-
-function onGestureStart(event: Event): void {
-  if (isEditableTarget(event.target) || isFusionSidebarTarget(event.target)) return
-  event.preventDefault()
-  gestureStartScale = camera.value.scale
-}
-
-function onGestureChange(event: Event): void {
-  event.preventDefault()
-  if (pinchPointers.size >= 2) return
-  const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number }
-  const factor = typeof gesture.scale === 'number' && gesture.scale > 0 ? gesture.scale : 1
-  const origin =
-    typeof gesture.clientX === 'number' && typeof gesture.clientY === 'number'
-      ? stageOriginFromClient(gesture.clientX, gesture.clientY)
-      : undefined
-  zoomTo(gestureStartScale * factor, origin)
-}
-
-function onGestureEnd(event: Event): void {
-  event.preventDefault()
-}
-
-function addWindowListener(
-  type: string,
-  handler: (event: Event) => void,
-  options: { capture?: boolean; passive?: boolean },
-): void {
-  window.addEventListener(type, handler, options)
-}
-
-function removeWindowListener(
-  type: string,
-  handler: (event: Event) => void,
-  capture: boolean,
-): void {
-  window.removeEventListener(type, handler, capture)
-}
-
-function maybeHintBrowserZoom(): void {
-  if (!isBrowserPageZoomed(measureBrowserPageZoom())) return
-  showToast(t('collage.browserZoomHint'), 'info', 6000)
 }
 
 watch(gridEl, (el, _prev, onCleanup) => {
@@ -584,22 +323,6 @@ onMounted(() => {
     if (gridEl.value) gridObserver.observe(gridEl.value)
   }
 
-  const stage = stageEl.value
-  if (stage) {
-    stage.addEventListener('wheel', onStageWheel, { passive: false })
-  }
-  window.addEventListener('wheel', onWindowWheel, { passive: false, capture: true })
-  window.addEventListener('keydown', onWindowKeyDown)
-  window.addEventListener('pointerdown', onWindowPointerDown, { capture: true })
-  window.addEventListener('pointermove', onWindowPointerMove, { capture: true })
-  window.addEventListener('pointerup', onWindowPointerUp, { capture: true })
-  window.addEventListener('pointercancel', onWindowPointerUp, { capture: true })
-  const gestureOpts = { capture: true, passive: false }
-  addWindowListener('gesturestart', onGestureStart, gestureOpts)
-  addWindowListener('gesturechange', onGestureChange, gestureOpts)
-  addWindowListener('gestureend', onGestureEnd, gestureOpts)
-  maybeHintBrowserZoom()
-
   if (typeof window !== 'undefined') {
     hoverPointerMql = window.matchMedia(HOVER_POINTER_QUERY)
     canHoverZoomControls.value = hoverPointerMql.matches
@@ -611,16 +334,6 @@ onUnmounted(() => {
   stageObserver = null
   gridObserver?.disconnect()
   gridObserver = null
-  stageEl.value?.removeEventListener('wheel', onStageWheel)
-  window.removeEventListener('wheel', onWindowWheel, true)
-  window.removeEventListener('keydown', onWindowKeyDown)
-  window.removeEventListener('pointerdown', onWindowPointerDown, true)
-  window.removeEventListener('pointermove', onWindowPointerMove, true)
-  window.removeEventListener('pointerup', onWindowPointerUp, true)
-  window.removeEventListener('pointercancel', onWindowPointerUp, true)
-  removeWindowListener('gesturestart', onGestureStart, true)
-  removeWindowListener('gesturechange', onGestureChange, true)
-  removeWindowListener('gestureend', onGestureEnd, true)
   hoverPointerMql?.removeEventListener('change', onHoverPointerMqlChange)
   hoverPointerMql = null
 })
@@ -820,57 +533,15 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
-        <!-- Watermark preview (placements match export drawWatermark) -->
-        <div
+        <WatermarkPreview
           v-if="watermarkPreview.items.length"
-          class="pointer-events-none absolute inset-0 overflow-hidden"
-          aria-hidden="true"
-        >
-          <!-- Tile: rotate whole lattice about center (export parity) -->
-          <div
-            v-if="watermarkPreview.mode === 'tile'"
-            class="absolute top-1/2 left-1/2"
-            :style="{
-              opacity: style.watermark.opacity,
-              transform: `rotate(${style.watermark.rotation}deg)`,
-              fontFamily: WATERMARK_FONT_FAMILY,
-              fontSize: `${previewWatermarkFontPx}px`,
-              color: '#000',
-            }"
-          >
-            <span
-              v-for="(item, i) in watermarkPreview.items"
-              :key="i"
-              class="absolute whitespace-nowrap"
-              :style="{
-                left: `${item.x}px`,
-                top: `${item.y}px`,
-                transform: 'translate(-50%, -50%)',
-              }"
-            >
-              {{ style.watermark.text }}
-            </span>
-          </div>
-          <!-- Single: one anchored label -->
-          <template v-else>
-            <div
-              v-for="(item, i) in watermarkPreview.items"
-              :key="'s-' + i"
-              class="absolute whitespace-nowrap"
-              :style="{
-                left: `${item.x}px`,
-                top: `${item.y}px`,
-                transform: `translate(-50%, -50%) rotate(${style.watermark.rotation}deg)`,
-                fontFamily: WATERMARK_FONT_FAMILY,
-                fontSize: `${previewWatermarkFontPx}px`,
-                opacity: style.watermark.opacity,
-                color: '#000',
-              }"
-            >
-              {{ style.watermark.text }}
-            </div>
-          </template>
-        </div>
+          :mode="watermarkPreview.mode"
+          :items="watermarkPreview.items"
+          :text="style.watermark.text"
+          :opacity="style.watermark.opacity"
+          :rotation="style.watermark.rotation"
+          :font-size-px="previewWatermarkFontPx"
+        />
       </div>
       <div v-else class="absolute inset-0 flex items-center justify-center">
         <div
