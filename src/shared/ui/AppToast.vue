@@ -1,7 +1,9 @@
 ﻿<script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { dismissToast, useToastState } from './toast'
 
+const { t } = useI18n()
 const { toast } = useToastState()
 
 const kindClass = computed(() => {
@@ -37,7 +39,7 @@ const kindClass = computed(() => {
           <button
             type="button"
             class="shrink-0 rounded px-1 text-xs opacity-60 hover:opacity-100"
-            :aria-label="'Dismiss'"
+            :aria-label="t('app.dismiss')"
             @click="dismissToast()"
           >
             ×
