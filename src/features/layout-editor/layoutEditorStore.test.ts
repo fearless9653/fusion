@@ -1,5 +1,5 @@
 import { LAYOUT_STRING_MAX } from '@/entities/layout'
-import { LAYOUT_JSON_MAX_BYTES } from '@/shared/lib/boundaryLimits'
+import { LAYOUT_JSON_MAX_BYTES } from '@/shared/lib'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createUnitGridCells, isFullCoverage } from '@/entities/layout'

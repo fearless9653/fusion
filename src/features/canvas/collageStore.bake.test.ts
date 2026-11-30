@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTemplate } from '@/entities/layout'
 
 vi.mock('@/features/images/bakeOrientedImage', async () => {
-  const actual = await vi.importActual<typeof import('@/features/images/bakeOrientedImage')>(
+  const actual = await vi.importActual<Record<string, unknown>>(
     '@/features/images/bakeOrientedImage',
   )
   return {
@@ -26,7 +26,7 @@ vi.mock('@/features/images/bakeOrientedImage', async () => {
   }
 })
 
-import { useImageRegistry } from '@/features/images'
+import { bakeOrientedImage, useImageRegistry } from '@/features/images'
 import { setOrientationBakeCoalesceMsForTests, useCollageStore } from './collageStore'
 
 function seedSource(width = 40, height = 20): string {
@@ -126,7 +126,6 @@ describe('useCollageStore eager orientation bake', () => {
     const sourceId = seedSource()
     store.assignImage(0, sourceId)
 
-    const { bakeOrientedImage } = await import('@/features/images/bakeOrientedImage')
     const bakeMock = bakeOrientedImage as unknown as ReturnType<typeof vi.fn>
     bakeMock.mockClear()
 
@@ -204,7 +203,6 @@ describe('useCollageStore eager orientation bake', () => {
     const bakeId = store.cellImages[0]?.imageId
     expect(bakeId).not.toBe(sourceId)
 
-    const { bakeOrientedImage } = await import('@/features/images/bakeOrientedImage')
     const bakeMock = bakeOrientedImage as unknown as ReturnType<typeof vi.fn>
     bakeMock.mockClear()
 

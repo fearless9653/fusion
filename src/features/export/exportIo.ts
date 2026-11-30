@@ -1,6 +1,6 @@
 import type { CollageStyle } from '@/entities/session'
 
-export { canvasToBlob } from '@/shared/lib/encodeCanvas'
+export { canvasToBlob } from '@/shared/lib'
 
 export function exportFilename(extension: 'jpg' | 'png'): string {
   const now = new Date()

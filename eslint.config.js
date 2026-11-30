@@ -4,6 +4,7 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
+import layerBoundaries from './eslint/layer-boundaries.js'
 
 export default tseslint.config(
   {
@@ -27,12 +28,16 @@ export default tseslint.config(
         extraFileExtensions: ['.vue'],
       },
     },
+    plugins: {
+      'layer-boundaries': layerBoundaries,
+    },
     rules: {
       'vue/multi-word-component-names': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      'layer-boundaries/layer-boundaries': 'error',
     },
   },
   eslintConfigPrettier,

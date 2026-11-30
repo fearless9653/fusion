@@ -119,7 +119,7 @@ src/
 public/         # favicon, PWA icons, robots.txt, _headers (no _redirects SPA catch-all on Workers)
 ```
 
-Each feature (and `shared/lib`, `shared/shell`, `shared/ui`) exposes a public `index.ts`. Pages and other features import from those barrels rather than internal file paths.
+Each feature (and `shared/lib`, `shared/shell`, `shared/ui`) exposes a public `index.ts`. Pages and other features import from those barrels rather than internal file paths. ESLint (`eslint/layer-boundaries.js`) enforces public barrels for cross-slice imports and the layer direction: `shared` stays in `shared`; `entities` import entity barrels or `shared`; features import features, entities, or `shared`.
 
 Layout JSON describes the grid only. Session style, cell images, and transforms live in app state — they are not written into layout files.
 
@@ -132,6 +132,8 @@ Layout JSON describes the grid only. Session style, cell images, and transforms 
 | Selected layout template                                             | `fusion:selected-layout` in `localStorage`    | Survives refresh |
 | Cell photos / pan-zoom / orientation                                 | In-memory session only                        | Lost on refresh  |
 | UI prefs (theme, locale, sidebar collapse, style-panel sections, …)  | `fusion:*` `localStorage` keys                | Survives refresh |
+
+The full inventory of `fusion:*` keys, payload `schemaVersion` values, and the style-background IndexedDB (`fusion-style`) lives in [`src/shared/storageCatalog.ts`](src/shared/storageCatalog.ts).
 
 **Reset styles** clears persisted style JSON and the IndexedDB background so a refresh stays at defaults. Cell images and the selected layout template are unaffected.
 

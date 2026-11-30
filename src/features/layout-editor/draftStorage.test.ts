@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { persistLocale } from '@/shared/ui/locale'
+import { persistLocale } from '@/shared/ui'
 import { defaultCustomLayoutName } from './defaultLayoutName'
 import {
   CUSTOM_LAYOUT_DRAFT_KEY,

@@ -1,6 +1,6 @@
 import en from '@/locales/en.json'
 import zhCN from '@/locales/zh-CN.json'
-import { resolveInitialLocale } from '@/shared/ui/locale'
+import { resolveInitialLocale } from '@/shared/ui'
 
 function interpolate(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, name: string) => {

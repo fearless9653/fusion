@@ -1,4 +1,4 @@
-import { bitmapToPngBlob, canvasToBlob } from '@/shared/lib/encodeCanvas'
+import { bitmapToPngBlob, canvasToBlob } from '@/shared/lib'
 import type { ImageBakeRequest, ImageBakeResponse } from './imageBake.types'
 import { isImageBakeResponse } from './imageBake.types'
 import { drawOrientedImage, orientedOutputSize } from './bakeOrientedCanvas'

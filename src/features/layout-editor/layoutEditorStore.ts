@@ -25,7 +25,7 @@ import { rememberAppliedCustomLayout } from '@/features/custom-layouts'
 import { showToastKey } from '@/shared/ui'
 import { writeCustomLayoutHandoff } from './handoff'
 import { normalizeLayoutJsonText } from './jsonText'
-import { isLayoutJsonOversize } from '@/shared/lib/boundaryLimits'
+import { isLayoutJsonOversize } from '@/shared/lib'
 
 export const DEFAULT_EDITOR_ROWS = 6
 export const DEFAULT_EDITOR_COLS = 6

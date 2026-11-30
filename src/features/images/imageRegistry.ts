@@ -8,7 +8,7 @@ import {
 import { decodeImage } from '@/shared/workers'
 import { bakeOrientedImage, isIdentityOrientation } from './bakeOrientedImage'
 import { imageFilesFromList } from './fillCells'
-import { IMAGE_FILE_MAX_BYTES, IMAGE_MAX_EDGE_PX } from '@/shared/lib/boundaryLimits'
+import { IMAGE_FILE_MAX_BYTES, IMAGE_MAX_EDGE_PX } from '@/shared/lib'
 
 export type ImageAddRejectReason = 'file_size' | 'dimensions' | 'undecodable'
 

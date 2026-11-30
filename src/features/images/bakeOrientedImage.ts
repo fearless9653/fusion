@@ -2,7 +2,7 @@
 
 import type { CellImageTransform } from '@/entities/session'
 import { isIdentityCellTransform, toCanonicalCellTransform } from '@/entities/session'
-import { bakeOrientedImageViaWorker, type BakedImageResult } from '@/shared/workers/bakeImage'
+import { bakeOrientedImageViaWorker, type BakedImageResult } from '@/shared/workers'
 
 export type BakeImageSource = {
   bitmap?: ImageBitmap | null

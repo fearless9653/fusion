@@ -5,7 +5,7 @@ import { getTemplate } from '@/entities/layout'
 let bakeGate: Promise<void> = Promise.resolve()
 
 vi.mock('@/features/images/bakeOrientedImage', async () => {
-  const actual = await vi.importActual<typeof import('@/features/images/bakeOrientedImage')>(
+  const actual = await vi.importActual<Record<string, unknown>>(
     '@/features/images/bakeOrientedImage',
   )
   return {

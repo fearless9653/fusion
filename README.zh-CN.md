@@ -119,7 +119,7 @@ src/
 public/         # favicon、PWA 图标、robots.txt、_headers（Workers 上勿放 _redirects SPA 兜底）
 ```
 
-每个 feature（以及 `shared/lib`、`shared/shell`、`shared/ui`）以 `index.ts` 作为对外出口。页面与其他特征只从这些出口导入，不引用内部路径。
+每个 feature（以及 `shared/lib`、`shared/shell`、`shared/ui`）以 `index.ts` 作为对外出口。页面与其他特征只从这些出口导入，不引用内部路径。ESLint（`eslint/layer-boundaries.js`）会检查跨切片的公共出口，并保证分层方向：`shared` 只依赖 `shared`；`entities` 依赖实体出口或 `shared`；feature 依赖 feature、entities 或 `shared`。
 
 布局 JSON 只描述网格；样式、单元格图片与变换保存在会话状态中，不写入布局文件。
 
@@ -132,6 +132,8 @@ public/         # favicon、PWA 图标、robots.txt、_headers（Workers 上勿�
 | 当前选中的布局模板                               | `localStorage` 的 `fusion:selected-layout` | 刷新后保留 |
 | 单元格照片 / 平移缩放 / 方向变换                 | 仅会话内存                                 | 刷新后丢失 |
 | 界面偏好（主题、语言、侧栏折叠、样式面板分区等） | `fusion:*` `localStorage` 键               | 刷新后保留 |
+
+`fusion:*` 键、载荷 `schemaVersion` 以及样式背景 IndexedDB（`fusion-style`）的完整目录见 [`src/shared/storageCatalog.ts`](src/shared/storageCatalog.ts)。
 
 **重置样式** 会立即清除已持久化的样式 JSON 与 IndexedDB 背景，刷新后回到默认。单元格照片与当前布局模板选择不受影响。
 
