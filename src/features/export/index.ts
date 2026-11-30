@@ -21,6 +21,10 @@ export {
   exportFilename,
   jpegQualityFor,
 } from './exportIo'
-export { buildRenderImages } from './buildRenderImages'
+export {
+  buildRenderImages,
+  MissingExportImageError,
+  requiredExportImageIds,
+} from './buildRenderImages'
 export { loadImageElement } from './loadImageElement'
 export { scaleStyleLengths, stylePxScale } from './styleScale'

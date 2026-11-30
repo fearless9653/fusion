@@ -7,7 +7,7 @@ import vueParser from 'vue-eslint-parser'
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'scripts/**'],
+    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'scripts/**', 'public/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

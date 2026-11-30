@@ -94,7 +94,7 @@ export type WatermarkStyle = {
 
 /**
  * Export quality tier.
- * Pixel caps are applied in `computeExportSize` (see docs/DECISIONS.md).
+ * Pixel caps are applied in `computeExportSize`.
  */
 export type DownloadQuality = 'high-jpg' | 'medium-jpg' | 'png'
 

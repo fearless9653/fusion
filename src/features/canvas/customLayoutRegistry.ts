@@ -1,10 +1,19 @@
-﻿/** Persist user-applied custom LayoutDefinitions for favorites / re-open. */
+/** Persist user-applied custom LayoutDefinitions for favorites / re-open. */
 
 import type { LayoutDefinition } from '@/entities/layout'
 import { safeParseLayoutDefinition } from '@/entities/layout'
 import { readFavoriteIds, writeFavoriteIds } from './layoutPickerStorage'
 
 export const CUSTOM_LAYOUTS_KEY = 'fusion:custom-layouts'
+
+export type CustomLayoutWriteResult =
+  { ok: true; layout: LayoutDefinition } | { ok: false; reason: 'invalid' | 'quota' | 'unknown' }
+
+function isQuotaError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const e = err as { name?: string; code?: number }
+  return e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22
+}
 
 function readRawMap(): Record<string, unknown> {
   try {
@@ -18,11 +27,14 @@ function readRawMap(): Record<string, unknown> {
   }
 }
 
-function writeRawMap(map: Record<string, LayoutDefinition>): void {
+function writeRawMap(
+  map: Record<string, LayoutDefinition>,
+): { ok: true } | { ok: false; reason: 'quota' | 'unknown' } {
   try {
     localStorage.setItem(CUSTOM_LAYOUTS_KEY, JSON.stringify(map))
-  } catch {
-    // private mode / quota — ignore
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, reason: isQuotaError(err) ? 'quota' : 'unknown' }
   }
 }
 
@@ -49,14 +61,15 @@ export function listCustomLayouts(): LayoutDefinition[] {
   return Object.values(readCustomLayoutMap())
 }
 
-/** Insert or replace a custom layout by id. Returns the stored definition, or null if invalid. */
-export function upsertCustomLayout(layout: LayoutDefinition): LayoutDefinition | null {
+/** Insert or replace a custom layout by id. */
+export function upsertCustomLayout(layout: LayoutDefinition): CustomLayoutWriteResult {
   const result = safeParseLayoutDefinition(layout)
-  if (!result.success) return null
+  if (!result.success) return { ok: false, reason: 'invalid' }
   const map = readCustomLayoutMap()
   map[result.data.id] = structuredClone(result.data)
-  writeRawMap(map)
-  return result.data
+  const written = writeRawMap(map)
+  if (!written.ok) return { ok: false, reason: written.reason }
+  return { ok: true, layout: result.data }
 }
 
 /**
@@ -73,9 +86,9 @@ export function prependFavoriteId(id: string): string[] {
 }
 
 /** Upsert custom layout and ensure it appears at the front of favorites. */
-export function rememberAppliedCustomLayout(layout: LayoutDefinition): LayoutDefinition | null {
+export function rememberAppliedCustomLayout(layout: LayoutDefinition): CustomLayoutWriteResult {
   const stored = upsertCustomLayout(layout)
-  if (!stored) return null
-  prependFavoriteId(stored.id)
+  if (!stored.ok) return stored
+  prependFavoriteId(stored.layout.id)
   return stored
 }

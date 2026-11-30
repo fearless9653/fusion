@@ -3,6 +3,10 @@ import { isImageBakeRequest, isImageBakeResponse } from './imageBake.types'
 import { buildBakeRequest, parseBakeWorkerResponse } from './bakeImage'
 import { orientedOutputSize } from './bakeOrientedCanvas'
 
+function fakeBitmap(width: number, height: number): ImageBitmap {
+  return { width, height, close: () => {} } as unknown as ImageBitmap
+}
+
 describe('image bake message types', () => {
   it('validates bake requests with buffer', () => {
     const buffer = new ArrayBuffer(8)
@@ -40,7 +44,15 @@ describe('image bake message types', () => {
       id: 'x',
       message: 'boom',
     })
-    const buffer = new ArrayBuffer(4)
+    expect(
+      isImageBakeResponse({
+        type: 'baked',
+        id: '1',
+        width: 10,
+        height: 20,
+        bitmap: fakeBitmap(10, 20),
+      }),
+    ).toBe(true)
     expect(
       isImageBakeResponse({
         type: 'baked',
@@ -48,9 +60,9 @@ describe('image bake message types', () => {
         width: 10,
         height: 20,
         mimeType: 'image/png',
-        buffer,
+        buffer: new ArrayBuffer(4),
       }),
-    ).toBe(true)
+    ).toBe(false)
     expect(parseBakeWorkerResponse({ type: 'nope' })).toBeNull()
   })
 

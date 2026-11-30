@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { CELL_SCALE_STEP, DEFAULT_CELL_SCALE, clampCellScale } from '@/entities/session'
+import { isEditableTarget } from '@/features/canvas/workspaceCamera'
 import type { useCollageStore } from '@/features/canvas'
 import type { useImageRegistry } from '@/features/images'
 
@@ -192,6 +193,7 @@ export function useCellPointerInteractions(options: {
   }
 
   function onKeyDown(event: KeyboardEvent): void {
+    if (isEditableTarget(event.target)) return
     const idx = collage.selectedCellIndex
     if (idx === null) return
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return

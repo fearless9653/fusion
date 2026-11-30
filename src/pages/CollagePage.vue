@@ -14,13 +14,19 @@ import {
 } from '@/features/canvas/sidebarCollapse'
 import { useStageSidebarInsets } from '@/features/canvas/composables/useStageSidebarInsets'
 import { shouldCollapseRightSidebarOnExport } from '@/features/canvas/sidebarOverlayLayout'
-import { fillEmptyCells, imageFilesFromList, isFileDrag, useImageRegistry } from '@/features/images'
+import {
+  fillEmptyCells,
+  imageFilesFromList,
+  isFileDrag,
+  toastImageAddRejections,
+  useImageRegistry,
+} from '@/features/images'
 import {
   readSelectedLayoutId,
   resolvePersistedLayout,
 } from '@/features/canvas/layoutSelectionStorage'
 import { clearCustomLayoutHandoff, readCustomLayoutHandoff } from '@/features/layout-editor'
-import { SidebarShell, showToast } from '@/shared/ui'
+import { SidebarShell } from '@/shared/ui'
 
 const { t } = useI18n()
 const collage = useCollageStore()
@@ -137,7 +143,7 @@ async function onPageDrop(event: DragEvent): Promise<void> {
   const files = imageFilesFromList(event.dataTransfer?.files)
   if (!files.length || !collage.layout) return
   const { added, rejected } = await registry.addFiles(files)
-  if (rejected.length) showToast(t('collage.imageTooLarge'), 'error')
+  toastImageAddRejections(rejected)
   fillEmptyCells(
     collage.cellImages,
     added.map((img) => img.id),

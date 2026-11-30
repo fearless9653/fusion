@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
@@ -33,17 +33,7 @@
       name="twitter:description"
       content="Fusion 本地优先拼图：模板与自定义布局，常见/打印/自定义画幅，单元格平移缩放与旋转，边框水印，导出 JPG/PNG。图片不出浏览器，无需注册。"
     />
-    <script>
-      try {
-        var stored = localStorage.getItem('fusion:theme')
-        var dark =
-          stored === 'dark' ||
-          (stored === 'system' &&
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      } catch (_) {}
-    </script>
+    <script src="/theme-boot.js"></script>
   </head>
   <body>
     <div id="app"></div>

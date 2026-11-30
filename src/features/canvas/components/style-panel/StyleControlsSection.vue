@@ -50,11 +50,14 @@ async function onBgUpload(event: Event): Promise<void> {
     collage.setStyle({ background: { ...style.value.background, imageId: added.id } })
     if (prevId && prevId !== added.id) registry.remove(prevId)
   } catch (err) {
-    if (err instanceof ImageAddRejectedError) {
+    if (
+      err instanceof ImageAddRejectedError &&
+      (err.reason === 'file_size' || err.reason === 'dimensions')
+    ) {
       showToast(t('collage.imageTooLarge'), 'error')
       return
     }
-    throw err
+    showToast(t('collage.imageUndecodable'), 'error')
   }
 }
 function removeBg(): void {

@@ -36,6 +36,10 @@
     "resetStyles": "重置样式",
     "stylePersistFailed": "样式保存失败（存储空间不足）",
     "imageTooLarge": "图片过大（单文件约 40 MB 或最长边 8192 像素）",
+    "imageUndecodable": "无法解码图片",
+    "imageAddFailed": "部分图片无法添加（过大或无法解码）",
+    "orientationBakeFailed": "图片方向处理失败，已恢复为原图",
+    "exportMissingImage": "有已分配的图片无法绘制，已取消导出",
     "aspect": "画幅比例",
     "width": "宽",
     "height": "高",
@@ -143,6 +147,12 @@
     "copyJson": "复制 JSON",
     "copyJsonDone": "已复制 JSON",
     "copyJsonFailed": "复制失败",
-    "jsonTooLarge": "JSON 过大（上限 256 KiB）"
+    "jsonTooLarge": "JSON 过大（上限 256 KiB）",
+    "persistFailed": "自定义布局保存失败（存储空间不足）"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "body": "没有找到这个地址。",
+    "backHome": "返回首页"
   }
 }

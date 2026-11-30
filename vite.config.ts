@@ -26,7 +26,9 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // prompt: a new worker waits. The page may call updateSW() only when idle
+      // and blank; otherwise the new version activates on the next visit.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'robots.txt'],
       manifest: {
         name: 'Fusion',

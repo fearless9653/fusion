@@ -18,3 +18,4 @@ export {
 } from './trackFractions'
 
 export { measureSharedGutterSegments, type GutterOverlaySegment } from './gutterSegments'
+export { bitmapToPngBlob, blobFromDataUrl, canvasToBlob } from './encodeCanvas'

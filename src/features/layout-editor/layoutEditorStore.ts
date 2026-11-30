@@ -20,6 +20,7 @@ import {
   writeLayoutEditorDraft,
 } from './draftStorage'
 import { rememberAppliedCustomLayout } from '@/features/canvas/customLayoutRegistry'
+import { showToastKey } from '@/shared/ui'
 import { writeCustomLayoutHandoff } from './handoff'
 import { normalizeLayoutJsonText } from './jsonText'
 import { LAYOUT_JSON_MAX_BYTES, isLayoutJsonOversize } from '@/shared/lib/boundaryLimits'
@@ -266,7 +267,10 @@ export const useLayoutEditorStore = defineStore('layoutEditor', () => {
       lastOpError.value = 'Layout must fully cover the grid before use'
       return null
     }
-    rememberAppliedCustomLayout(def)
+    const remembered = rememberAppliedCustomLayout(def)
+    if (!remembered.ok) {
+      showToastKey('customLayout.persistFailed', 'error')
+    }
     writeCustomLayoutHandoff(def)
     clearLayoutEditorDraft()
     return def

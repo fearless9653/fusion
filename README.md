@@ -4,7 +4,7 @@
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Language:** English · [简体中文](README.zh-CN.md)
@@ -35,7 +35,7 @@ Photos never leave your device. There is no account, no upload API, and no cloud
 
 ### Runtime
 
-- Installable PWA shell (`vite-plugin-pwa`) — app assets may be cached; **user photos are not precached**
+- Installable PWA shell (`vite-plugin-pwa`) — app assets may be cached; **user photos are not precached**. A new version takes effect the next time you open the app; a blank idle tab may switch immediately, and a tab with photos in memory is never reloaded.
 - Image decode and orientation bake run in Web Workers; export draws with Canvas locally
 
 ## Tech stack

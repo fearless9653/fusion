@@ -18,6 +18,7 @@ describe('bakeOrientedImage', () => {
   const translate = vi.fn()
   const save = vi.fn()
   const restore = vi.fn()
+  const toDataURL = vi.fn(() => 'data:image/png;base64,iVBORw0KGgo=')
 
   beforeEach(() => {
     resetBakeImageClient()
@@ -25,28 +26,14 @@ describe('bakeOrientedImage', () => {
     rotate.mockClear()
     scale.mockClear()
     translate.mockClear()
+    toDataURL.mockClear()
     const ctx = { drawImage, rotate, scale, translate, save, restore }
-    // Force main-thread fallback so canvas stubs apply.
+    // Force main-thread path so canvas stubs apply.
     vi.stubGlobal('Worker', undefined)
-    vi.stubGlobal(
-      'OffscreenCanvas',
-      class {
-        width: number
-        height: number
-        constructor(width: number, height: number) {
-          this.width = width
-          this.height = height
-        }
-        getContext() {
-          return ctx
-        }
-        convertToBlob() {
-          return Promise.resolve(
-            new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }),
-          )
-        }
-      },
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      ctx as unknown as CanvasRenderingContext2D,
     )
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(toDataURL)
     vi.stubGlobal(
       'createImageBitmap',
       vi.fn(async (source: { width?: number; height?: number }) => ({
@@ -59,6 +46,7 @@ describe('bakeOrientedImage', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     resetBakeImageClient()
   })
 
@@ -71,9 +59,11 @@ describe('bakeOrientedImage', () => {
     expect(baked180.width).toBe(40)
     expect(baked180.height).toBe(20)
     expect(baked180.blob.type).toBe('image/png')
+    expect(toDataURL).toHaveBeenCalled()
     expect(rotate).toHaveBeenCalledWith(Math.PI)
 
     rotate.mockClear()
+    toDataURL.mockClear()
     const baked90 = await bakeOrientedImage(
       { bitmap, width: 40, height: 20 },
       { rotation: 90, flipX: false, flipY: false },
@@ -82,6 +72,7 @@ describe('bakeOrientedImage', () => {
     expect(baked90.height).toBe(40)
     expect(rotate).toHaveBeenCalledWith(Math.PI / 2)
     expect(drawImage).toHaveBeenCalled()
+    expect(toDataURL).toHaveBeenCalled()
   })
 
   it('applies flipX without changing dimensions', async () => {

@@ -91,16 +91,17 @@ describe('useCollageStore eager orientation bake', () => {
     expect(registry.get(bakeId!)).toBeUndefined()
 
     store.clearCellImage(0)
+    await Promise.resolve()
     expect(store.cellImages[0]?.imageId).toBeNull()
     expect(store.cellImages[0]?.sourceImageId).toBeNull()
     expect(store.cellImages[0]?.rotation).toBe(0)
     expect(store.cellImages[0]?.flipX).toBe(false)
     expect(store.cellImages[0]?.flipY).toBe(false)
     expect(registry.get(bake2!)).toBeUndefined()
-    expect(registry.get(sourceId)).toBeTruthy()
+    expect(registry.get(sourceId)).toBeUndefined()
   })
 
-  it('returns display to source on full-turn identity and undoes with re-bake', async () => {
+  it('returns display to source on a full-turn identity', async () => {
     const store = useCollageStore()
     const registry = useImageRegistry()
     store.setLayout(getTemplate('tpl_single')!)
@@ -115,14 +116,7 @@ describe('useCollageStore eager orientation bake', () => {
     expect(store.cellImages[0]?.rotation).toBe(0)
     expect(store.cellImages[0]?.imageId).toBe(sourceId)
     expect(registry.get(bake90!)).toBeUndefined()
-
-    store.undo()
-    await store.syncBakesAfterHistoryChange()
-    expect(store.cellImages[0]?.rotation).toBe(270)
-    expect(store.cellImages[0]?.sourceImageId).toBe(sourceId)
-    const restoredBake = store.cellImages[0]?.imageId
-    expect(restoredBake).not.toBe(sourceId)
-    expect(registry.get(restoredBake!)?.derivedFromId).toBe(sourceId)
+    expect(registry.get(sourceId)).toBeTruthy()
   })
 
   it('coalesces rapid rotates to a single bake of the latest target', async () => {

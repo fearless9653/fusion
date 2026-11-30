@@ -1,6 +1,9 @@
 /**
  * Message contract between the main thread and imageBake.worker.
  * Keep this module free of Worker globals so Vitest can import it in Node.
+ *
+ * The worker draws orientation off the main thread and transfers an ImageBitmap.
+ * PNG encoding happens on the main thread via canvas.toDataURL (same path as export).
  */
 
 export type ImageBakeRotation = 0 | 90 | 180 | 270
@@ -23,13 +26,10 @@ export type ImageBakeRequest = {
 export type ImageBakeSuccess = {
   type: 'baked'
   id: string
-  /** Transferable baked ImageBitmap. */
+  /** Transferable baked ImageBitmap; caller encodes on the main thread. */
   bitmap: ImageBitmap
-  /** PNG (or mimeType) bytes for object URL (transferable). */
-  buffer: ArrayBuffer
   width: number
   height: number
-  mimeType: string
 }
 
 export type ImageBakeError = {
@@ -44,6 +44,16 @@ export type ImageBakeReady = {
 
 export type ImageBakeResponse = ImageBakeReady | ImageBakeSuccess | ImageBakeError
 
+function isBakeBitmap(value: unknown): value is ImageBitmap {
+  if (typeof ImageBitmap !== 'undefined' && value instanceof ImageBitmap) return true
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { width?: unknown }).width === 'number' &&
+    typeof (value as { height?: unknown }).height === 'number'
+  )
+}
+
 export function isImageBakeRequest(data: unknown): data is ImageBakeRequest {
   if (!data || typeof data !== 'object') return false
   const msg = data as Record<string, unknown>
@@ -51,7 +61,7 @@ export function isImageBakeRequest(data: unknown): data is ImageBakeRequest {
   if (typeof msg.width !== 'number' || typeof msg.height !== 'number') return false
   if (typeof msg.rotation !== 'number' || typeof msg.flipX !== 'boolean') return false
   if (typeof msg.flipY !== 'boolean') return false
-  const hasBitmap = typeof ImageBitmap !== 'undefined' && msg.bitmap instanceof ImageBitmap
+  const hasBitmap = isBakeBitmap(msg.bitmap)
   const hasBuffer = msg.buffer instanceof ArrayBuffer
   return hasBitmap || hasBuffer
 }
@@ -66,8 +76,7 @@ export function isImageBakeResponse(data: unknown): data is ImageBakeResponse {
     typeof msg.id === 'string' &&
     typeof msg.width === 'number' &&
     typeof msg.height === 'number' &&
-    typeof msg.mimeType === 'string' &&
-    msg.buffer instanceof ArrayBuffer
+    isBakeBitmap(msg.bitmap)
   ) {
     return true
   }

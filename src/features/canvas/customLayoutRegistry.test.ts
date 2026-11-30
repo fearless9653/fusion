@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it } from 'vitest'
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LayoutDefinition } from '@/entities/layout'
 import {
   CUSTOM_LAYOUTS_KEY,
@@ -33,7 +33,9 @@ describe('customLayoutRegistry', () => {
   })
 
   it('upserts and reads back a layout', () => {
-    expect(upsertCustomLayout(sample)?.id).toBe('custom_test_1')
+    const created = upsertCustomLayout(sample)
+    expect(created.ok).toBe(true)
+    if (created.ok) expect(created.layout.id).toBe('custom_test_1')
     expect(getCustomLayout('custom_test_1')?.name).toBe('My custom')
     expect(listCustomLayouts()).toHaveLength(1)
     expect(localStorage.getItem(CUSTOM_LAYOUTS_KEY)).toBeTruthy()
@@ -69,12 +71,28 @@ describe('customLayoutRegistry', () => {
 
   it('rememberAppliedCustomLayout upserts and favorites', () => {
     const stored = rememberAppliedCustomLayout(sample)
-    expect(stored?.id).toBe('custom_test_1')
+    expect(stored.ok).toBe(true)
+    if (stored.ok) expect(stored.layout.id).toBe('custom_test_1')
     expect(getCustomLayout('custom_test_1')).toBeTruthy()
     expect(readFavoriteIds()[0]).toBe('custom_test_1')
     // second apply does not duplicate favorite
     rememberAppliedCustomLayout({ ...sample, name: 'Again' })
     expect(readFavoriteIds().filter((id) => id === 'custom_test_1')).toHaveLength(1)
     expect(getCustomLayout('custom_test_1')?.name).toBe('Again')
+  })
+
+  it('reports quota failure and leaves favorites unchanged', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key: string) => {
+      if (key === CUSTOM_LAYOUTS_KEY) {
+        const err = new Error('quota')
+        err.name = 'QuotaExceededError'
+        throw err
+      }
+    })
+    const result = rememberAppliedCustomLayout(sample)
+    expect(result).toEqual({ ok: false, reason: 'quota' })
+    expect(getCustomLayout('custom_test_1')).toBeNull()
+    expect(readFavoriteIds()).toEqual([])
+    setItem.mockRestore()
   })
 })

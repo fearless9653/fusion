@@ -14,6 +14,8 @@ import {
   exportFilename,
   jpegQualityFor,
   buildRenderImages,
+  MissingExportImageError,
+  requiredExportImageIds,
   renderCollage,
 } from '@/features/export'
 import { useImageRegistry } from '@/features/images'
@@ -37,7 +39,8 @@ async function ensureExportReady(): Promise<boolean> {
 
 async function doRender(): Promise<{ blob: Blob; extension: 'jpg' | 'png' } | null> {
   if (!(await ensureExportReady()) || !collage.layout) return null
-  const images = await buildRenderImages(registry.list)
+  const required = requiredExportImageIds(collage.cellImages, collage.style.background.imageId)
+  const images = await buildRenderImages(registry.list, required)
   const rendered = renderCollage({
     layout: collage.layout,
     style: collage.style,
@@ -62,7 +65,11 @@ async function onDownload(): Promise<void> {
     downloadBlob(result.blob, exportFilename(result.extension))
     showToast(t('collage.exportDownloaded'), 'success')
   } catch (err) {
-    showToast(err instanceof Error ? err.message : t('collage.exportFailed'), 'error')
+    if (err instanceof MissingExportImageError) {
+      showToast(t('collage.exportMissingImage'), 'error')
+    } else {
+      showToast(err instanceof Error ? err.message : t('collage.exportFailed'), 'error')
+    }
   } finally {
     busy.value = false
   }
@@ -77,7 +84,8 @@ async function onCopy(): Promise<void> {
       return
     }
     const pngStyle = { ...collage.style, downloadQuality: 'png' as const }
-    const images = await buildRenderImages(registry.list)
+    const required = requiredExportImageIds(collage.cellImages, collage.style.background.imageId)
+    const images = await buildRenderImages(registry.list, required)
     const rendered = renderCollage({
       layout: collage.layout,
       style: pngStyle,
@@ -96,7 +104,11 @@ async function onCopy(): Promise<void> {
     downloadBlob(blob, exportFilename('png'))
     showToast(t('collage.exportClipboardFallback'), 'info')
   } catch (err) {
-    showToast(err instanceof Error ? err.message : t('collage.exportFailed'), 'error')
+    if (err instanceof MissingExportImageError) {
+      showToast(t('collage.exportMissingImage'), 'error')
+    } else {
+      showToast(err instanceof Error ? err.message : t('collage.exportFailed'), 'error')
+    }
   } finally {
     busy.value = false
   }

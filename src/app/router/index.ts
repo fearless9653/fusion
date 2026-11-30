@@ -13,5 +13,10 @@ export const router = createRouter({
       name: 'custom-layout',
       component: () => import('@/pages/CustomLayoutPage.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/pages/NotFoundPage.vue'),
+    },
   ],
 })

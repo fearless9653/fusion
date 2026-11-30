@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dismissToast, showToast, useToastState } from './toast'
+import { dismissToast, setToastTranslator, showToast, showToastKey, useToastState } from './toast'
 
 describe('toast', () => {
   afterEach(() => {
@@ -15,5 +15,15 @@ describe('toast', () => {
     expect(toast.value?.kind).toBe('success')
     vi.advanceTimersByTime(1000)
     expect(toast.value).toBeNull()
+  })
+})
+
+describe('showToastKey', () => {
+  it('translates a key then shows the message', () => {
+    setToastTranslator((key) => (key === 'collage.stylePersistFailed' ? 'saved? no' : key))
+    showToastKey('collage.stylePersistFailed', 'error')
+    expect(useToastState().toast.value?.message).toBe('saved? no')
+    expect(useToastState().toast.value?.kind).toBe('error')
+    setToastTranslator((key) => key)
   })
 })

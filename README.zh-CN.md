@@ -4,7 +4,7 @@
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **语言：** [English](README.md) · 简体中文
@@ -35,7 +35,7 @@
 
 ### 运行时
 
-- 可安装为 PWA（`vite-plugin-pwa`）— 可缓存应用壳；**不会预缓存用户照片**
+- 可安装为 PWA（`vite-plugin-pwa`）— 可缓存应用壳；**不会预缓存用户照片**。新版本在下次打开时生效；空白闲置标签页可以立即切换，有图片在内存中的标签页不会被刷新。
 - 图片解码与方向 bake 走 Web Worker；导出使用本地 Canvas 绘制
 
 ## 技术栈

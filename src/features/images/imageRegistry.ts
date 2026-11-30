@@ -7,11 +7,12 @@ import {
 } from '@/entities/session'
 import { decodeImage } from '@/shared/workers'
 import { bakeOrientedImage, isIdentityOrientation } from './bakeOrientedImage'
+import { imageFilesFromList } from './fillCells'
 import { IMAGE_FILE_MAX_BYTES, IMAGE_MAX_EDGE_PX } from '@/shared/lib/boundaryLimits'
 
-export type ImageAddRejectReason = 'file_size' | 'dimensions'
+export type ImageAddRejectReason = 'file_size' | 'dimensions' | 'undecodable'
 
-/** Soft-reject oversized user uploads (crash guard; not a cloud upload limit). */
+/** Soft-reject oversized uploads and files that cannot be decoded (crash guard; not a cloud upload limit). */
 export class ImageAddRejectedError extends Error {
   readonly reason: ImageAddRejectReason
   readonly fileName: string
@@ -19,7 +20,9 @@ export class ImageAddRejectedError extends Error {
     const label =
       reason === 'file_size'
         ? `file exceeds ${IMAGE_FILE_MAX_BYTES} bytes`
-        : `edge exceeds ${IMAGE_MAX_EDGE_PX}px`
+        : reason === 'dimensions'
+          ? `edge exceeds ${IMAGE_MAX_EDGE_PX}px`
+          : 'unable to decode'
     super(`Image rejected (${label}): ${fileName}`)
     this.name = 'ImageAddRejectedError'
     this.reason = reason
@@ -68,7 +71,7 @@ function nextImageId(): string {
 
 /**
  * In-memory image registry (blobs / bitmaps).
- * Not part of undo history — session only stores imageId references.
+ * Session state holds imageId references; unused entries are released by the store.
  */
 export const useImageRegistry = defineStore('imageRegistry', () => {
   const images = ref<Map<string, RegisteredImage>>(new Map())
@@ -124,10 +127,14 @@ export const useImageRegistry = defineStore('imageRegistry', () => {
         width = decoded.width
         height = decoded.height
       } catch {
-        // Fallback dimensions via HTMLImageElement if worker/main decode fails.
-        const size = await probeImageSize(objectUrl)
-        width = size.width
-        height = size.height
+        try {
+          const size = await probeImageSize(objectUrl)
+          width = size.width
+          height = size.height
+        } catch {
+          URL.revokeObjectURL(objectUrl)
+          throw new ImageAddRejectedError('undecodable', fileName)
+        }
       }
       if (!bypass && (width > IMAGE_MAX_EDGE_PX || height > IMAGE_MAX_EDGE_PX)) {
         URL.revokeObjectURL(objectUrl)
@@ -153,7 +160,7 @@ export const useImageRegistry = defineStore('imageRegistry', () => {
   }
 
   async function addFiles(files: FileList | File[]): Promise<AddFilesResult> {
-    const listFiles = Array.from(files).filter((f) => f.type.startsWith('image/'))
+    const listFiles = imageFilesFromList(files)
     const added: RegisteredImage[] = []
     const rejected: ImageAddRejectedError[] = []
     for (const file of listFiles) {
@@ -164,7 +171,7 @@ export const useImageRegistry = defineStore('imageRegistry', () => {
           rejected.push(err)
           continue
         }
-        throw err
+        rejected.push(new ImageAddRejectedError('undecodable', file.name || 'image'))
       }
     }
     return { added, rejected }

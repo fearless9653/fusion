@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
+import { downloadBlob } from '@/features/export'
 import { showToast } from '@/shared/ui'
 import { LAYOUT_JSON_MAX_BYTES } from '@/shared/lib/boundaryLimits'
 import { useLayoutEditorStore } from '../layoutEditorStore'
@@ -24,12 +25,7 @@ watch(
 
 function exportFile(): void {
   const blob = new Blob([editor.jsonPreview], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = (editor.id || 'layout') + '.json'
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadBlob(blob, (editor.id || 'layout') + '.json')
 }
 
 function onPickFile(): void {

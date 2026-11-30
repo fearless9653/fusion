@@ -41,16 +41,6 @@ export {
   createEqualFractions,
   resetCellVisualConfig,
 } from './types'
-export type { HistoryStack } from './history'
-export {
-  canRedo,
-  canUndo,
-  createHistoryStack,
-  pushHistory,
-  redoHistory,
-  undoHistory,
-} from './history'
-
 export type { CellImageTransform, CellRotationDeg } from './cellImageTransform'
 export {
   DEFAULT_CELL_FLIP_X,

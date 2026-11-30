@@ -1,5 +1,6 @@
 /**
- * Orientation bake worker — draws flip-then-rotate onto OffscreenCanvas off the main thread.
+ * Orientation bake worker — draws flip-then-rotate onto OffscreenCanvas off the main thread
+ * and transfers the ImageBitmap back. Encoding happens on the main thread (toDataURL).
  */
 import { drawOrientedImage, orientedOutputSize } from './bakeOrientedCanvas'
 import { isImageBakeRequest, type ImageBakeResponse } from './imageBake.types'
@@ -65,21 +66,16 @@ ctx.addEventListener('message', async (event: MessageEvent<unknown>) => {
       flipY: data.flipY,
     })
 
-    const mimeType = 'image/png'
-    const blob = await canvas.convertToBlob({ type: mimeType })
     const bitmap = await createImageBitmap(canvas)
-    const buffer = await blob.arrayBuffer()
 
     const response: ImageBakeResponse = {
       type: 'baked',
       id: data.id,
       bitmap,
-      buffer,
       width: outW,
       height: outH,
-      mimeType,
     }
-    ctx.postMessage(response, [bitmap, buffer])
+    ctx.postMessage(response, [bitmap])
   } catch (err) {
     const response: ImageBakeResponse = {
       type: 'error',

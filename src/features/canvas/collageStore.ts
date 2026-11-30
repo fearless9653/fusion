@@ -20,34 +20,26 @@ import {
   clampWatermarkDensity,
   clampWatermarkFontSize,
   clampWatermarkRotation,
-  canRedo,
-  canUndo,
   createDefaultSessionState,
   clampCellScale,
   createEmptyCellImages,
   createEqualFractions,
   resetCellVisualConfig,
-  createHistoryStack,
   DEFAULT_CELL_POSITION,
   DEFAULT_CELL_ROTATION,
   DEFAULT_CELL_SCALE,
   cellTransformsEqual,
   isIdentityCellTransform,
   normalizeCellRotation,
-  pushHistory,
-  redoHistory,
   resolveCellTransform,
   flipCellHorizontalScreen,
   flipCellVerticalScreen,
   rotateCellCw,
   toCanonicalCellTransform,
-  undoHistory,
 } from '@/entities/session'
-import type { HistoryStack } from '@/entities/session'
-import { i18n } from '@/app/plugins/i18n'
 import { useImageRegistry } from '@/features/images'
 import { computeArtboardSize, normalizeFractions, redistributeAdjacent } from '@/shared/lib'
-import { showToast } from '@/shared/ui'
+import { showToastKey } from '@/shared/ui'
 import { rememberAppliedCustomLayout } from './customLayoutRegistry'
 import { writeSelectedLayoutId } from './layoutSelectionStorage'
 import {
@@ -148,10 +140,7 @@ function stylePersistDebounceMs(): number {
 }
 
 export const useCollageStore = defineStore('collage', () => {
-  // History stack kept for tests/session model; UI undo/redo buttons were removed (no Ctrl+Z this batch).
-  const history = ref<HistoryStack<CollageSessionState>>(
-    createHistoryStack(createDefaultSessionState()),
-  )
+  const sessionState = ref<CollageSessionState>(createDefaultSessionState())
 
   /** Serialize orientation bakes so rapid clicks do not race. */
   let bakeChain: Promise<void> = Promise.resolve()
@@ -185,7 +174,7 @@ export const useCollageStore = defineStore('collage', () => {
     const current = session.value.style
     const result = await persistFullStyle(current, resolveStyleBackgroundBlob)
     if (!result.ok && result.reason === 'quota') {
-      showToast(String(i18n.global.t('collage.stylePersistFailed')), 'error')
+      showToastKey('collage.stylePersistFailed', 'error')
     }
   }
 
@@ -225,11 +214,11 @@ export const useCollageStore = defineStore('collage', () => {
     return cells.some((c) => c.imageId === bakeId)
   }
 
-  const session = computed(() => history.value.present)
+  const session = computed(() => sessionState.value)
   const layout = computed(() => session.value.layout)
   const style = computed(() => session.value.style)
   /**
-   * Stable artboard size in style-coordinate pixels (not in undo history).
+   * Stable artboard size in style-coordinate pixels.
    * Style lengths are authored in this space; export scales by exportWidth / artboardWidth.
    * This is not the on-screen contain-fitted box.
    */
@@ -240,17 +229,61 @@ export const useCollageStore = defineStore('collage', () => {
   const rowFractions = computed(() => session.value.rowFractions)
   const colFractions = computed(() => session.value.colFractions)
   const selectedCellIndex = computed(() => session.value.selectedCellIndex)
-  const undoAvailable = computed(() => canUndo(history.value))
-  const redoAvailable = computed(() => canRedo(history.value))
+
+  function collectReferencedImageIds(state: CollageSessionState): Set<string> {
+    const ids = new Set<string>()
+    const add = (id: string | null | undefined): void => {
+      if (id) ids.add(id)
+    }
+    for (const cell of state.cellImages) {
+      add(cell.imageId)
+      add(cell.sourceImageId)
+    }
+    add(state.style.background.imageId)
+    const registry = useImageRegistry()
+    for (const id of [...ids]) {
+      const entry = registry.get(id)
+      if (entry?.derivedFromId) ids.add(entry.derivedFromId)
+    }
+    return ids
+  }
+
+  /** Drop registry entries that the current session no longer references. */
+  function releaseUnreferencedImages(): void {
+    const keep = collectReferencedImageIds(sessionState.value)
+    const registry = useImageRegistry()
+    for (const entry of [...registry.list]) {
+      if (!keep.has(entry.id)) registry.remove(entry.id)
+    }
+  }
+
+  // Run after the current synchronous turn so a batch of assignImage (upload fill)
+  // can place every id before leftovers are released.
+  let releaseQueued = false
+  function scheduleReleaseUnreferencedImages(): void {
+    if (releaseQueued) return
+    releaseQueued = true
+    queueMicrotask(() => {
+      releaseQueued = false
+      releaseUnreferencedImages()
+    })
+  }
 
   function commit(next: CollageSessionState): void {
-    history.value = pushHistory(history.value, cloneSession(next))
+    sessionState.value = cloneSession(next)
+    scheduleReleaseUnreferencedImages()
   }
 
   function patchPresent(mutator: (draft: CollageSessionState) => void): void {
     const draft = cloneSession(session.value)
     mutator(draft)
     commit(draft)
+  }
+
+  /** Run the next bake whether the previous task fulfilled or rejected. */
+  function enqueueBake(task: () => Promise<void>): Promise<void> {
+    bakeChain = bakeChain.then(task, task)
+    return bakeChain
   }
 
   function setLayout(definition: LayoutDefinition): void {
@@ -285,7 +318,10 @@ export const useCollageStore = defineStore('collage', () => {
     if (!isFullCoverage(parsed)) {
       throw new Error('Custom layout must fully cover the grid before use')
     }
-    rememberAppliedCustomLayout(parsed)
+    const remembered = rememberAppliedCustomLayout(parsed)
+    if (!remembered.ok) {
+      showToastKey('customLayout.persistFailed', 'error')
+    }
     setLayout(parsed)
   }
 
@@ -344,7 +380,7 @@ export const useCollageStore = defineStore('collage', () => {
     height: number,
     printSizeId: string | null = null,
     aspectSource: AspectSource = printSizeId ? 'print' : 'common',
-    /** When spectSource is common, omit to keep the current id (swap). */
+    /** When aspectSource is common, omit to keep the current id (swap). */
     commonAspectId?: string | null,
   ): void {
     const nextCommonId =
@@ -445,17 +481,21 @@ export const useCollageStore = defineStore('collage', () => {
       return
     }
     // Replacing an oriented cell: re-bake from the new source; queue to avoid races.
-    bakeChain = bakeChain.then(async () => {
+    void enqueueBake(async () => {
       const draft = cloneSession(session.value)
       const cell = draft.cellImages[cellIndex]
       if (!cell) return
       if (previousBakeId) useImageRegistry().remove(previousBakeId)
       cell.sourceImageId = imageId
       cell.imageId = imageId
-      await applyOrientationToCell(cell, logical, { sessionDraft: draft })
+      try {
+        await applyOrientationToCell(cell, logical, { sessionDraft: draft })
+      } catch {
+        cell.imageId = imageId
+        showToastKey('collage.orientationBakeFailed', 'error')
+      }
       commit(draft)
     })
-    void bakeChain
   }
 
   /** Clear image assignment; reset pan/scale/rotate/flip to defaults. */
@@ -538,7 +578,7 @@ export const useCollageStore = defineStore('collage', () => {
     })
   }
 
-  /** Relative zoom (e.g. wheel ±0.1 or button). Commits one undo step. */
+  /** Relative zoom (e.g. wheel ±0.1 or button). */
   function scaleCell(cellIndex: number, delta: number): void {
     const cell = session.value.cellImages[cellIndex]
     if (!cell) return
@@ -572,6 +612,18 @@ export const useCollageStore = defineStore('collage', () => {
             sessionDraft: draft,
           })
           commit(draft)
+        } catch {
+          const fallback = cloneSession(session.value)
+          const fallbackCell = fallback.cellImages[cellIndex]
+          if (fallbackCell?.sourceImageId) {
+            const display = fallbackCell.imageId
+            const displayOk = Boolean(display && useImageRegistry().get(display))
+            if (!displayOk) {
+              fallbackCell.imageId = fallbackCell.sourceImageId
+              commit(fallback)
+            }
+          }
+          showToastKey('collage.orientationBakeFailed', 'error')
         } finally {
           inflightOrientationByCell.delete(cellIndex)
         }
@@ -588,8 +640,7 @@ export const useCollageStore = defineStore('collage', () => {
         coalesceTimer = null
         const waiters = coalesceWaiters
         coalesceWaiters = []
-        bakeChain = bakeChain.then(flushPendingOrientations, flushPendingOrientations)
-        void bakeChain.then(
+        void enqueueBake(flushPendingOrientations).then(
           () => {
             for (const w of waiters) w.resolve()
           },
@@ -639,57 +690,6 @@ export const useCollageStore = defineStore('collage', () => {
     await queueCellOrientation(cellIndex, (current) => flipCellVerticalScreen(current))
   }
 
-  /**
-   * After undo/redo, session may point at a deleted bake id — re-bake from source
-   * without pushing a new history entry.
-   */
-  async function syncBakesAfterHistoryChange(): Promise<void> {
-    const run = async (): Promise<void> => {
-      const registry = useImageRegistry()
-      const draft = cloneSession(session.value)
-      let changed = false
-      for (const cell of draft.cellImages) {
-        if (!cell.sourceImageId && cell.imageId) {
-          cell.sourceImageId = cell.imageId
-          changed = true
-        }
-        const sourceId = cell.sourceImageId
-        if (!sourceId) continue
-        const tf = toCanonicalCellTransform(cell)
-        cell.rotation = tf.rotation
-        cell.flipX = tf.flipX
-        cell.flipY = tf.flipY
-        if (isIdentityCellTransform(tf)) {
-          if (cell.imageId !== sourceId) {
-            if (cell.imageId && cell.imageId !== sourceId) registry.remove(cell.imageId)
-            cell.imageId = sourceId
-            changed = true
-          }
-          continue
-        }
-        if (cell.imageId && cell.imageId !== sourceId && registry.get(cell.imageId)) {
-          continue
-        }
-        if (!registry.get(sourceId)) {
-          cell.imageId = sourceId
-          changed = true
-          continue
-        }
-        const baked = await registry.addBakedFrom(sourceId, tf)
-        cell.imageId = baked.id
-        changed = true
-      }
-      if (changed) {
-        history.value = {
-          ...history.value,
-          present: cloneSession(draft),
-        }
-      }
-    }
-    bakeChain = bakeChain.then(run, run)
-    await bakeChain
-  }
-
   function setRowFractions(fractions: number[]): void {
     const rows = session.value.layout?.grid.rows ?? fractions.length
     patchPresent((draft) => {
@@ -704,7 +704,7 @@ export const useCollageStore = defineStore('collage', () => {
     })
   }
 
-  /** Undoable redistribute (pointerup / tests). Live drag should use local preview + set*Fractions. */
+  /** Apply a gutter redistribute (pointerup / tests). Live drag should use local preview + set*Fractions. */
   function redistributeRowGutter(
     gutterIndex: number,
     deltaNormalized: number,
@@ -738,7 +738,6 @@ export const useCollageStore = defineStore('collage', () => {
   }
 
   function selectCell(index: number | null): void {
-    // Selection is ephemeral UI — still snapshot so undo restores it with style ops.
     patchPresent((draft) => {
       if (index === null) {
         draft.selectedCellIndex = null
@@ -754,24 +753,11 @@ export const useCollageStore = defineStore('collage', () => {
 
   function resetStyles(): void {
     // Clear LS + IDB immediately so refresh stays at defaults.
-    // Keep registry bg blob for in-session undo; removeBg / replace dispose orphans.
     clearStylePersistTimer()
     patchPresent((draft) => {
       draft.style = structuredClone(DEFAULT_STYLE)
     })
     void clearPersistedStyleAndBackground().catch(() => {})
-  }
-
-  function undo(): void {
-    history.value = undoHistory(history.value)
-    void syncBakesAfterHistoryChange()
-    schedulePersistStyle()
-  }
-
-  function redo(): void {
-    history.value = redoHistory(history.value)
-    void syncBakesAfterHistoryChange()
-    schedulePersistStyle()
   }
 
   /**
@@ -789,10 +775,10 @@ export const useCollageStore = defineStore('collage', () => {
       const wantsBg = stored.background.imageId === STYLE_BG_MARKER
       const base = structuredClone(stored)
       base.background.imageId = null
-      history.value = createHistoryStack({
+      sessionState.value = {
         ...cloneSession(session.value),
         style: base,
-      })
+      }
 
       if (!wantsBg) return
 
@@ -811,7 +797,7 @@ export const useCollageStore = defineStore('collage', () => {
         const entry = await useImageRegistry().addFile(file, { bypassLimits: true })
         const next = cloneSession(session.value)
         next.style.background.imageId = entry.id
-        history.value = createHistoryStack(next)
+        sessionState.value = next
       } catch {
         writePersistedStyleJson({
           ...stored,
@@ -823,7 +809,7 @@ export const useCollageStore = defineStore('collage', () => {
     }
   }
 
-  /** Replace history with a fresh default session (tests / hard reset). */
+  /** Replace the session with a fresh default (tests / hard reset). */
   function resetSession(): void {
     pendingOrientationByCell.clear()
     inflightOrientationByCell.clear()
@@ -834,7 +820,7 @@ export const useCollageStore = defineStore('collage', () => {
     coalesceWaiters = []
     clearStylePersistTimer()
     styleHydrated = false
-    history.value = createHistoryStack(createDefaultSessionState())
+    sessionState.value = createDefaultSessionState()
   }
 
   return {
@@ -846,8 +832,6 @@ export const useCollageStore = defineStore('collage', () => {
     rowFractions,
     colFractions,
     selectedCellIndex,
-    undoAvailable,
-    redoAvailable,
     setLayout,
     applyCustomLayout,
     setStyle,
@@ -869,11 +853,8 @@ export const useCollageStore = defineStore('collage', () => {
     redistributeColGutter,
     selectCell,
     resetStyles,
-    undo,
-    redo,
     hydrateStyleFromStorage,
     flushStylePersistForTests,
     resetSession,
-    syncBakesAfterHistoryChange,
   }
 })

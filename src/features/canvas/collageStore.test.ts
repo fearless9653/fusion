@@ -43,33 +43,28 @@ describe('useCollageStore', () => {
     expect(store.colFractions).toEqual([1, 1])
   })
 
-  it('redistributes adjacent columns and undoes', () => {
+  it('redistributes adjacent columns', () => {
     const store = useCollageStore()
     store.setLayout(getTemplate('tpl_grid_2x2')!)
     store.redistributeColGutter(0, 0.5)
     expect(store.colFractions[0]).toBeCloseTo(1.5)
     expect(store.colFractions[1]).toBeCloseTo(0.5)
-    store.undo()
-    expect(store.colFractions).toEqual([1, 1])
   })
 
-  it('assigns, pans, swaps, and undoes', () => {
+  it('assigns, pans, and swaps', () => {
     const store = useCollageStore()
     store.setLayout(getTemplate('tpl_split_h')!)
     store.assignImage(0, 'img_a')
     store.assignImage(1, 'img_b')
     store.panCell(0, { x: 10, y: 90 })
+    expect(store.cellImages[0]?.position).toEqual({ x: 10, y: 90 })
     store.swapCells(0, 1)
     expect(store.cellImages[0]?.imageId).toBe('img_b')
     expect(store.cellImages[1]?.imageId).toBe('img_a')
-
-    store.undo()
-    expect(store.cellImages[0]?.imageId).toBe('img_a')
-    store.redo()
-    expect(store.cellImages[0]?.imageId).toBe('img_b')
+    expect(store.cellImages[1]?.position).toEqual({ x: 10, y: 90 })
   })
 
-  it('scales a cell and clamps, with undo', () => {
+  it('scales a cell and clamps', () => {
     const store = useCollageStore()
     store.setLayout(getTemplate('tpl_single')!)
     store.assignImage(0, 'img_a')
@@ -80,8 +75,6 @@ describe('useCollageStore', () => {
     expect(store.cellImages[0]?.scale).toBe(5)
     store.setCellScale(0, 0.01)
     expect(store.cellImages[0]?.scale).toBe(1)
-    store.undo()
-    expect(store.cellImages[0]?.scale).toBe(5)
   })
 
   it('resetStyles restores defaults and applyCustomLayout requires coverage', () => {
@@ -171,8 +164,6 @@ describe('useCollageStore', () => {
     expect(store.cellImages[0]?.rotation).toBe(0)
     expect(store.cellImages[0]?.flipX).toBe(false)
     expect(store.cellImages[0]?.flipY).toBe(false)
-    store.undo()
-    expect(store.cellImages[0]?.imageId).toBe('img_a')
   })
 
   it('clearAllCellImages clears assignments and resets visual config without resetting layout or style', () => {
@@ -194,9 +185,6 @@ describe('useCollageStore', () => {
     expect(store.layout?.id).toBe(layout.id)
     expect(store.style.aspectRatio).toEqual({ width: 16, height: 9 })
     expect(store.style.spacing).toBe(12)
-    store.undo()
-    expect(store.cellImages[0]?.imageId).toBe('img_a')
-    expect(store.cellImages[1]?.imageId).toBe('img_b')
   })
 
   it('assigns sourceImageId alongside imageId', () => {
@@ -207,7 +195,7 @@ describe('useCollageStore', () => {
     expect(store.cellImages[0]?.imageId).toBe('img_a')
   })
 
-  it('rotates and flips a cell with undo (canonical flipY)', async () => {
+  it('rotates and flips a cell (canonical flipY)', async () => {
     const store = useCollageStore()
     store.setLayout(getTemplate('tpl_single')!)
     store.assignImage(0, 'img_a')
@@ -229,13 +217,6 @@ describe('useCollageStore', () => {
     expect(store.cellImages[0]?.rotation).toBe(0)
     expect(store.cellImages[0]?.flipX).toBe(false)
     expect(store.cellImages[0]?.flipY).toBe(false)
-    store.undo()
-    expect(store.cellImages[0]?.rotation).toBe(180)
-    expect(store.cellImages[0]?.flipX).toBe(true)
-    store.undo()
-    expect(store.cellImages[0]?.flipX).toBe(false)
-    store.undo()
-    expect(store.cellImages[0]?.rotation).toBe(90)
   })
 
   it('rotate then flipH then rotate yields flipX (screen composition)', async () => {

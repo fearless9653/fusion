@@ -1,3 +1,4 @@
+import { bitmapToPngBlob, canvasToBlob } from '@/shared/lib/encodeCanvas'
 import type { ImageBakeRequest, ImageBakeResponse } from './imageBake.types'
 import { isImageBakeResponse } from './imageBake.types'
 import { drawOrientedImage, orientedOutputSize } from './bakeOrientedCanvas'
@@ -8,7 +9,7 @@ export type BakedImageResult = {
   width: number
   height: number
   mimeType: string
-  /** True when baked on the main thread after worker failure / unavailability. */
+  /** True when baked on the main thread because a worker was unavailable. */
   usedFallback: boolean
 }
 
@@ -82,14 +83,22 @@ function onWorkerMessage(event: MessageEvent<unknown>): void {
       return
     }
     pending.delete(data.id)
-    entry.resolve({
-      bitmap: data.bitmap,
-      blob: new Blob([data.buffer], { type: data.mimeType || 'image/png' }),
-      width: data.width,
-      height: data.height,
-      mimeType: data.mimeType,
-      usedFallback: false,
-    })
+    void bitmapToPngBlob(data.bitmap).then(
+      (blob) => {
+        entry.resolve({
+          bitmap: data.bitmap,
+          blob,
+          width: data.width,
+          height: data.height,
+          mimeType: 'image/png',
+          usedFallback: false,
+        })
+      },
+      (err) => {
+        data.bitmap.close?.()
+        entry.reject(err instanceof Error ? err : new Error('Failed to encode baked image'))
+      },
+    )
   }
 }
 
@@ -98,28 +107,6 @@ function failAllPending(message: string): void {
     entry.reject(new Error(message))
     pending.delete(id)
   }
-}
-
-function createBakeCanvas(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    return new OffscreenCanvas(width, height)
-  }
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  return canvas
-}
-
-async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement): Promise<Blob> {
-  if ('convertToBlob' in canvas && typeof canvas.convertToBlob === 'function') {
-    return canvas.convertToBlob({ type: 'image/png' })
-  }
-  return new Promise((resolve, reject) => {
-    ;(canvas as HTMLCanvasElement).toBlob((blob) => {
-      if (blob) resolve(blob)
-      else reject(new Error('Failed to encode baked image'))
-    }, 'image/png')
-  })
 }
 
 async function resolveDrawable(source: BakeWorkerSource): Promise<CanvasImageSource> {
@@ -132,7 +119,10 @@ async function resolveDrawable(source: BakeWorkerSource): Promise<CanvasImageSou
   throw new Error('No drawable source for orientation bake')
 }
 
-/** Main-thread bake (fallback when worker / OffscreenCanvas unavailable). */
+/**
+ * Main-thread bake when Worker or OffscreenCanvas is unavailable.
+ * Draws and encodes on an HTMLCanvasElement with the same toDataURL path as export.
+ */
 export async function bakeOrientedImageOnMainThread(
   source: BakeWorkerSource,
   transform: BakeWorkerTransform,
@@ -144,14 +134,15 @@ export async function bakeOrientedImageOnMainThread(
   }
   const { outW, outH } = orientedOutputSize(srcW, srcH, transform.rotation)
   const drawable = await resolveDrawable(source)
-  const canvas = createBakeCanvas(outW, outH)
-  const ctx = canvas.getContext('2d') as
-    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
+  const canvas = document.createElement('canvas')
+  canvas.width = outW
+  canvas.height = outH
+  const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('2D context unavailable for orientation bake')
 
   drawOrientedImage(ctx, drawable, srcW, srcH, outW, outH, transform)
 
-  const blob = await canvasToBlob(canvas)
+  const blob = await canvasToBlob(canvas, 'image/png')
   const bitmap = await createImageBitmap(canvas)
   return {
     bitmap,
@@ -188,7 +179,8 @@ async function prepareTransferables(source: BakeWorkerSource): Promise<{
 }
 
 /**
- * Bake orientation via worker (ImageBitmap transfer), falling back to main thread.
+ * Bake orientation via worker (ImageBitmap transfer).
+ * When a worker cannot be created, draws on the main thread instead.
  */
 export async function bakeOrientedImageViaWorker(
   source: BakeWorkerSource,
@@ -235,12 +227,6 @@ export async function bakeOrientedImageViaWorker(
       workerFailed = true
       void bakeOrientedImageOnMainThread(source, transform).then(resolve, reject)
       void err
-    }
-  }).catch(async (err) => {
-    try {
-      return await bakeOrientedImageOnMainThread(source, transform)
-    } catch {
-      throw err instanceof Error ? err : new Error(String(err))
     }
   })
 }

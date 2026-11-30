@@ -60,7 +60,21 @@ export function isFileDrag(dt: DataTransfer | null | undefined): boolean {
   return Array.from(dt.items ?? []).some((item) => item.kind === 'file')
 }
 
+/** Common still-image extensions, including types some phones omit from MIME. */
+const IMAGE_FILE_EXT = /\.(?:avif|bmp|gif|heic|heif|jpe?g|png|svg|tif|tiff|webp)$/i
+
+/**
+ * True when the file should be offered to the decoder.
+ * Accepts image MIME, empty / octet-stream MIME (common on phone pickers),
+ * or a known image extension.
+ */
+export function isLikelyImageFile(file: File): boolean {
+  if (file.type.startsWith('image/')) return true
+  if (!file.type || file.type === 'application/octet-stream') return true
+  return IMAGE_FILE_EXT.test(file.name)
+}
+
 export function imageFilesFromList(files: FileList | File[] | null | undefined): File[] {
   if (!files) return []
-  return Array.from(files).filter((f) => f.type.startsWith('image/'))
+  return Array.from(files).filter(isLikelyImageFile)
 }

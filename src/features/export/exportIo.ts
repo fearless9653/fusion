@@ -1,39 +1,9 @@
 import type { CollageStyle } from '@/entities/session'
 
+export { canvasToBlob } from '@/shared/lib/encodeCanvas'
+
 /** Delay before revoking the object URL so Safari/mobile can start the download. */
 export const DOWNLOAD_URL_REVOKE_DELAY_MS = 2_000
-
-function blobFromDataUrl(dataUrl: string): Blob {
-  const comma = dataUrl.indexOf(',')
-  if (!dataUrl.startsWith('data:') || comma < 0) {
-    throw new Error('canvas.toDataURL returned an unexpected value')
-  }
-  const header = dataUrl.slice(5, comma)
-  const payload = dataUrl.slice(comma + 1)
-  const mimeType = header.split(';')[0] || 'application/octet-stream'
-  const isBase64 = /;base64/i.test(header)
-  const source = isBase64
-    ? Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
-    : new TextEncoder().encode(decodeURIComponent(payload))
-  const bytes = new Uint8Array(source.byteLength)
-  bytes.set(source)
-  return new Blob([bytes.buffer], { type: mimeType })
-}
-
-/**
- * Encode a drawn canvas to a Blob.
- * Uses synchronous canvas.toDataURL so mobile browsers cannot defer the
- * callback until a later touch / ~10s paint flush (unlike toBlob / convertToBlob).
- * Kept async so existing callers can still await it.
- */
-export async function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  mimeType: string,
-  quality?: number,
-): Promise<Blob> {
-  const dataUrl = canvas.toDataURL(mimeType, quality)
-  return blobFromDataUrl(dataUrl)
-}
 
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)

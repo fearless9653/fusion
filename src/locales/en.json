@@ -36,6 +36,10 @@
     "resetStyles": "Reset styles",
     "stylePersistFailed": "Could not save style (storage full)",
     "imageTooLarge": "Image too large (max 40 MB or 8192 px edge)",
+    "imageUndecodable": "Could not decode image",
+    "imageAddFailed": "Some images could not be added (too large or undecodable)",
+    "orientationBakeFailed": "Could not apply orientation; showing the original photo",
+    "exportMissingImage": "An assigned photo cannot be drawn, so export was cancelled",
     "aspect": "Aspect ratio",
     "width": "W",
     "height": "H",
@@ -143,6 +147,12 @@
     "copyJson": "Copy JSON",
     "copyJsonDone": "JSON copied",
     "copyJsonFailed": "Could not copy JSON",
-    "jsonTooLarge": "JSON is too large (max 256 KiB)"
+    "jsonTooLarge": "JSON is too large (max 256 KiB)",
+    "persistFailed": "Could not save the custom layout (storage full)"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address is not a page in Fusion.",
+    "backHome": "Back to the collage"
   }
 }

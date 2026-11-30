@@ -3,7 +3,7 @@ import type { AspectRatio, DownloadQuality } from '@/entities/session'
 /**
  * Export pixel sizing.
  *
- * Defaults (documented in docs/DECISIONS.md — confirm with product):
+ * Defaults:
  * - Screen / ratio-only export uses quality max-edge caps below.
  * - Print presets use 300 DPI unless overridden.
  * - A4 portrait mm → inches → px: 210×297 mm @ 300 DPI ≈ 2480×3508.
