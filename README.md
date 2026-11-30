@@ -44,14 +44,14 @@ Photos never leave your device. There is no account, no upload API, and no cloud
 | -------- | -------------------------------------------------------------------------------------- |
 | UI       | Vue 3, Vue Router, Pinia, Tailwind CSS v4, Lucide                                      |
 | Language | TypeScript, vue-i18n, Zod                                                              |
-| Tooling  | Vite 7, ESLint, Prettier, Vitest, Husky, lint-staged, pnpm                             |
+| Tooling  | Vite 8, ESLint, Prettier, Vitest, Husky, lint-staged, pnpm                             |
 | Workers  | `imageDecode` / `imageBake` (ES modules)                                               |
 | Hosting  | Static SPA — Cloudflare Workers Assets (`wrangler.toml` `[assets]`, `public/_headers`) |
 
 ## Requirements
 
-- **Node.js** 20+ (22 recommended; see `.nvmrc`)
-- **pnpm** 9+ (lockfile is `pnpm-lock.yaml` — do not mix npm/yarn locks)
+- **Node.js** 22+ (the repo standard is 22; see `.nvmrc`, `.node-version`, and `engines`)
+- **pnpm** 12.15.0 (pinned by `packageManager` in `package.json`; lockfile is `pnpm-lock.yaml` — do not mix npm/yarn locks)
 
 ## Development
 
@@ -69,12 +69,13 @@ Open the URL printed by Vite.
 | `pnpm preview`                | Preview production build                              |
 | `pnpm lint`                   | ESLint                                                |
 | `pnpm format`                 | Prettier write                                        |
+| `pnpm format:check`           | Prettier check (no write; used in CI)                 |
 | `pnpm typecheck`              | Typecheck only                                        |
 | `pnpm test` / `pnpm test:run` | Vitest watch / CI once                                |
 | `pnpm icons:pwa`              | Regenerate PWA icons from `public/favicon.svg`        |
 | `pnpm run deploy:cf`          | `pnpm build` + `npx wrangler deploy` (Workers Assets) |
 
-CI (GitHub Actions): lint → typecheck → test → build on `main` / pull requests.
+CI (GitHub Actions): lint → format:check → typecheck → test → build on `main` / `master` / pull requests.
 
 ## Build & deploy
 
@@ -98,6 +99,8 @@ npx wrangler deploy
 ```
 
 **Cloudflare Workers Builds** (dashboard): set **Build command** to `pnpm run build` and **Deploy command** to `npx wrangler deploy`. Do **not** use `pnpm deploy` — that invokes pnpm's workspace-only built-in and fails with `ERR_PNPM_CANNOT_DEPLOY`. If you prefer a single deploy step locally, use `pnpm run deploy:cf` (must include `run`).
+
+Workers Builds should use **Node 22**. The repo pins this in `.nvmrc`, `.node-version`, and `package.json` `engines`; `packageManager` pins **pnpm 12.15.0**. If the dashboard Build Variables set a different `NODE_VERSION` or `PNPM_VERSION`, change them to match the repo.
 
 The existing Cloudflare Pages project can stay until you cut over the custom domain. Custom domains on Workers require the zone to use Cloudflare nameservers.
 

@@ -44,14 +44,14 @@
 | ------ | ------------------------------------------------------------------------------------- |
 | UI     | Vue 3、Vue Router、Pinia、Tailwind CSS v4、Lucide                                     |
 | 语言   | TypeScript、vue-i18n、Zod                                                             |
-| 工程   | Vite 7、ESLint、Prettier、Vitest、Husky、lint-staged、pnpm                            |
+| 工程   | Vite 8、ESLint、Prettier、Vitest、Husky、lint-staged、pnpm                            |
 | Worker | `imageDecode` / `imageBake`（ES module）                                              |
 | 托管   | 静态 SPA — Cloudflare Workers Assets（`wrangler.toml` `[assets]`、`public/_headers`） |
 
 ## 环境要求
 
-- **Node.js** 20+（推荐 22，见 `.nvmrc`）
-- **pnpm** 9+（锁文件为 `pnpm-lock.yaml`，请勿混用 npm/yarn 锁）
+- **Node.js** 22+（仓库标准为 22，见 `.nvmrc`、`.node-version` 与 `engines`）
+- **pnpm** 12.15.0（由 `package.json` 的 `packageManager` 钉死；锁文件为 `pnpm-lock.yaml`，请勿混用 npm/yarn 锁）
 
 ## 本地开发
 
@@ -69,12 +69,13 @@ pnpm dev
 | `pnpm preview`                | 预览构建产物                                           |
 | `pnpm lint`                   | ESLint                                                 |
 | `pnpm format`                 | Prettier 写入                                          |
+| `pnpm format:check`           | Prettier 检查（不写入；CI 使用）                       |
 | `pnpm typecheck`              | 仅类型检查                                             |
 | `pnpm test` / `pnpm test:run` | Vitest 监听 / CI 单次                                  |
 | `pnpm icons:pwa`              | 从 `public/favicon.svg` 重新生成 PWA 图标              |
 | `pnpm run deploy:cf`          | `pnpm build` + `npx wrangler deploy`（Workers Assets） |
 
-CI（GitHub Actions）：在 `main` / PR 上依次执行 lint → typecheck → test → build。
+CI（GitHub Actions）：在 `main` / `master` / PR 上依次执行 lint → format:check → typecheck → test → build。
 
 ## 构建与部署
 
@@ -98,6 +99,8 @@ npx wrangler deploy
 ```
 
 **Cloudflare Workers Builds**（控制台）：**Build command** 设为 `pnpm run build`，**Deploy command** 设为 `npx wrangler deploy`。不要使用 `pnpm deploy`——那会触发 pnpm 仅限 workspace 的内置命令，报 `ERR_PNPM_CANNOT_DEPLOY`。本地若要一键部署，请用 `pnpm run deploy:cf`（必须带 `run`）。
+
+Workers Builds 应使用 **Node 22**。仓库已在 `.nvmrc`、`.node-version` 和 `package.json` 的 `engines` 中钉死该版本，并由 `packageManager` 钉死 **pnpm 12.15.0**。若控制台的 Build Variables 里另有 `NODE_VERSION` 或 `PNPM_VERSION`，请改成与仓库一致。
 
 现有 Cloudflare Pages 项目可保留至自定义域名切换完成。Workers 自定义域名要求该区域使用 Cloudflare 名称服务器。
 
