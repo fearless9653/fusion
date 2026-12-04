@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   FIT_WORKSPACE_CAMERA,
   WORKSPACE_FIT_PADDING_PX,
+  WORKSPACE_PRINT_PREVIEW_CSS_PPI,
+  WORKSPACE_ZOOM_FIT,
   WORKSPACE_ZOOM_MAX,
   WORKSPACE_ZOOM_MIN,
   clampWorkspacePan,
@@ -22,6 +24,7 @@ import {
   stagePointFromClient,
   wheelPanDelta,
   workspaceCanvasStyle,
+  workspaceScaleForPrintSize,
   workspaceShortcut,
   zoomWorkspaceAt,
 } from './workspaceCamera'
@@ -52,7 +55,11 @@ describe('fitWorkspaceSize', () => {
 
 describe('clampWorkspaceScale', () => {
   it('clamps to the named min and max and rejects non-finite values', () => {
+    expect(WORKSPACE_ZOOM_MIN).toBe(0.25)
+    expect(clampWorkspaceScale(0.2)).toBe(0.25)
     expect(clampWorkspaceScale(0.2)).toBe(WORKSPACE_ZOOM_MIN)
+    expect(clampWorkspaceScale(0.2)).not.toBe(1)
+    expect(clampWorkspaceScale(1)).toBe(WORKSPACE_ZOOM_FIT)
     expect(clampWorkspaceScale(99)).toBe(WORKSPACE_ZOOM_MAX)
     expect(clampWorkspaceScale(Number.NaN)).toBe(WORKSPACE_ZOOM_MIN)
     expect(clampWorkspaceScale(2)).toBe(2)
@@ -71,6 +78,12 @@ describe('clampWorkspacePan', () => {
   it('forces pan to zero when the board still fits', () => {
     const fit = fitWorkspaceSize(stage, 1, 1)
     expect(clampWorkspacePan(fit, 1, stage, 40, -30)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('keeps the board centered when zoomed out below fit', () => {
+    const fit = fitWorkspaceSize(stage, 1, 1)
+    expect(clampWorkspacePan(fit, 0.5, stage, 40, -30)).toEqual({ x: 0, y: 0 })
+    expect(clampWorkspacePan(fit, WORKSPACE_ZOOM_MIN, stage, 500, -400)).toEqual({ x: 0, y: 0 })
   })
 
   it('limits pan to the overflow on the long axis only', () => {
@@ -126,6 +139,20 @@ describe('zoomWorkspaceAt', () => {
       nextScale: 20,
     })
     expect(next.scale).toBe(WORKSPACE_ZOOM_MAX)
+  })
+
+  it('clamps scale to the 25% floor and recenters when zooming out about a corner', () => {
+    const fit = fitWorkspaceSize(stage, 1, 1)
+    const next = zoomWorkspaceAt({
+      camera: FIT_WORKSPACE_CAMERA,
+      fit,
+      stage,
+      nextScale: 0.1,
+      origin: { x: 40, y: 20 },
+    })
+    expect(next.scale).toBe(WORKSPACE_ZOOM_MIN)
+    expect(next.panX).toBe(0)
+    expect(next.panY).toBe(0)
   })
 })
 
@@ -184,7 +211,8 @@ describe('scaleAfterWheelDelta and nextScaleFromStep', () => {
 
   it('steps toward the limits', () => {
     expect(nextScaleFromStep(1, 1)).toBeCloseTo(1.2)
-    expect(nextScaleFromStep(1, -1)).toBe(WORKSPACE_ZOOM_MIN)
+    expect(nextScaleFromStep(1, -1)).toBeCloseTo(1 / 1.2)
+    expect(nextScaleFromStep(WORKSPACE_ZOOM_MIN, -1)).toBe(WORKSPACE_ZOOM_MIN)
     expect(nextScaleFromStep(WORKSPACE_ZOOM_MAX, 1)).toBe(WORKSPACE_ZOOM_MAX)
   })
 })
@@ -281,9 +309,12 @@ describe('event target helpers', () => {
 })
 
 describe('shouldShowWorkspaceZoomControls', () => {
-  it('treats the minimum camera scale as fit-to-window', () => {
+  it('treats scale 1 as fit-to-window, not the zoom floor', () => {
     expect(isWorkspaceAtFit(1)).toBe(true)
-    expect(isWorkspaceAtFit(WORKSPACE_ZOOM_MIN)).toBe(true)
+    expect(isWorkspaceAtFit(WORKSPACE_ZOOM_FIT)).toBe(true)
+    expect(isWorkspaceAtFit(WORKSPACE_ZOOM_MIN)).toBe(false)
+    expect(isWorkspaceAtFit(0.25)).toBe(false)
+    expect(isWorkspaceAtFit(0.5)).toBe(false)
     expect(isWorkspaceAtFit(1.01)).toBe(false)
     expect(isWorkspaceAtFit(2)).toBe(false)
   })
@@ -310,5 +341,37 @@ describe('shouldShowWorkspaceZoomControls', () => {
     expect(
       shouldShowWorkspaceZoomControls({ atFit: true, pointerHover: false, canHover: false }),
     ).toBe(true)
+  })
+})
+
+describe('workspaceScaleForPrintSize', () => {
+  it('maps A4 width in mm to CSS px at 96 ppi over a known fit width', () => {
+    const fit = { width: 400, height: 400 * (297 / 210) }
+    const expected = ((210 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / 400
+    expect(workspaceScaleForPrintSize(210, fit)).toBeCloseTo(expected)
+    expect(((297 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / fit.height).toBeCloseTo(expected)
+  })
+
+  it('maps a 5-inch-class 5R preset against a known fit size', () => {
+    const fit = { width: 960, height: 960 * (178 / 127) }
+    const expected = ((127 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / 960
+    expect(workspaceScaleForPrintSize(127, fit)).toBeCloseTo(expected)
+    expect(expected).toBeCloseTo(0.5)
+    expect(((178 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / fit.height).toBeCloseTo(expected)
+  })
+
+  it('clamps the resulting scale into the workspace zoom range', () => {
+    expect(workspaceScaleForPrintSize(210, { width: 10, height: 14 })).toBe(WORKSPACE_ZOOM_MAX)
+    expect(workspaceScaleForPrintSize(210, { width: 10_000, height: 14_000 })).toBe(
+      WORKSPACE_ZOOM_MIN,
+    )
+  })
+
+  it('returns the fit scale when the fit box or millimeter value is invalid', () => {
+    expect(workspaceScaleForPrintSize(210, { width: 0, height: 100 })).toBe(WORKSPACE_ZOOM_FIT)
+    expect(workspaceScaleForPrintSize(0, { width: 400, height: 400 })).toBe(WORKSPACE_ZOOM_FIT)
+    expect(workspaceScaleForPrintSize(Number.NaN, { width: 400, height: 400 })).toBe(
+      WORKSPACE_ZOOM_FIT,
+    )
   })
 })

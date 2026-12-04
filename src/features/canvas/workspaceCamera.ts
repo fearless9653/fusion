@@ -11,21 +11,41 @@
 import { fitAspectRect } from '@/shared/lib'
 
 export const WORKSPACE_FIT_PADDING_PX = 20
-export const WORKSPACE_ZOOM_MIN = 1
+/** Floor relative to the fit-to-window scale (25%). */
+export const WORKSPACE_ZOOM_MIN = 0.25
+/** Fit-to-window scale. The percent label treats this as 100%. */
+export const WORKSPACE_ZOOM_FIT = 1
 export const WORKSPACE_ZOOM_MAX = 10
 export const WORKSPACE_ZOOM_STEP = 1.2
 /** Exponential intensity for pixel-normalized wheel deltas. */
 export const WORKSPACE_ZOOM_WHEEL_INTENSITY = 0.0018
+/** CSS pixels per inch used to approximate paper size on screen. Not a calibrated ruler. */
+export const WORKSPACE_PRINT_PREVIEW_CSS_PPI = 96
 
 export type Size = { width: number; height: number }
 export type Point = { x: number; y: number }
 export type WorkspaceCamera = { scale: number; panX: number; panY: number }
 
-export const FIT_WORKSPACE_CAMERA: WorkspaceCamera = { scale: 1, panX: 0, panY: 0 }
+export const FIT_WORKSPACE_CAMERA: WorkspaceCamera = { scale: WORKSPACE_ZOOM_FIT, panX: 0, panY: 0 }
 
 export function clampWorkspaceScale(scale: number): number {
   if (!Number.isFinite(scale)) return WORKSPACE_ZOOM_MIN
   return Math.min(WORKSPACE_ZOOM_MAX, Math.max(WORKSPACE_ZOOM_MIN, scale))
+}
+
+/**
+ * Camera scale that makes the fitted preview's CSS size approximate the
+ * paper's physical size: mm / 25.4 * 96 CSS px per inch. Width is enough
+ * because the fitted box already matches the preset aspect. The result is
+ * clamped to the workspace zoom range. This is an approximation, not a
+ * calibrated ruler.
+ */
+export function workspaceScaleForPrintSize(widthMm: number, fit: Size): number {
+  if (!Number.isFinite(widthMm) || widthMm <= 0 || !Number.isFinite(fit.width) || fit.width <= 0) {
+    return WORKSPACE_ZOOM_FIT
+  }
+  const targetCssPx = (widthMm / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI
+  return clampWorkspaceScale(targetCssPx / fit.width)
 }
 
 export function fitWorkspaceSize(
@@ -261,14 +281,14 @@ export function workspaceShortcut(event: {
 
 /** True when the camera is at the fit-to-window scale (100%). */
 export function isWorkspaceAtFit(scale: number): boolean {
-  return clampWorkspaceScale(scale) <= WORKSPACE_ZOOM_MIN + 1e-6
+  return Math.abs(clampWorkspaceScale(scale) - WORKSPACE_ZOOM_FIT) <= 1e-6
 }
 
 /**
  * Visibility of the floating workspace zoom cluster.
- * Not at fit: always shown. At fit: hidden on hover-capable pointers unless
- * the corner hit area is hovered; kept visible on coarse / no-hover pointers
- * so there is still a tappable control to zoom in.
+ * Away from 100% fit: always shown. At 100% fit: hidden on hover-capable
+ * pointers unless the corner hit area is hovered; kept visible on coarse
+ * or no-hover pointers so there is still a tappable control to zoom in.
  */
 export function shouldShowWorkspaceZoomControls(options: {
   atFit: boolean
