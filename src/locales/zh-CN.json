@@ -33,6 +33,8 @@
     "workspaceZoomOut": "缩小工作区（Ctrl/⌘ -）",
     "workspaceZoomLevel": "{percent}%",
     "workspaceZoomLevelHint": "工作区缩放 {percent}%。点击可适应窗口。",
+    "workspaceZoomPrintSize": "按打印尺寸预览（约等于 {name}）",
+    "workspaceZoomPrintSizeActive": "正在按打印尺寸预览（约等于 {name}）。点击可关闭并回到 100%。",
     "browserZoomHint": "当前浏览器页面缩放不是 100%。请先用浏览器菜单或 Ctrl/⌘ 0 恢复，之后这些快捷键就会缩放工作区。",
     "resetStyles": "重置样式",
     "stylePersistFailed": "样式保存失败（存储空间不足）",

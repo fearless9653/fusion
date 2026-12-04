@@ -21,6 +21,8 @@ export const WORKSPACE_ZOOM_STEP = 1.2
 export const WORKSPACE_ZOOM_WHEEL_INTENSITY = 0.0018
 /** CSS pixels per inch used to approximate paper size on screen. Not a calibrated ruler. */
 export const WORKSPACE_PRINT_PREVIEW_CSS_PPI = 96
+/** Safety floor for locked print-size preview only (5%). The editing floor stays 25%. */
+export const WORKSPACE_PRINT_PREVIEW_ZOOM_MIN = 0.05
 
 export type Size = { width: number; height: number }
 export type Point = { x: number; y: number }
@@ -28,24 +30,29 @@ export type WorkspaceCamera = { scale: number; panX: number; panY: number }
 
 export const FIT_WORKSPACE_CAMERA: WorkspaceCamera = { scale: WORKSPACE_ZOOM_FIT, panX: 0, panY: 0 }
 
-export function clampWorkspaceScale(scale: number): number {
-  if (!Number.isFinite(scale)) return WORKSPACE_ZOOM_MIN
-  return Math.min(WORKSPACE_ZOOM_MAX, Math.max(WORKSPACE_ZOOM_MIN, scale))
+export function clampWorkspaceScale(scale: number, min: number = WORKSPACE_ZOOM_MIN): number {
+  const floor = Number.isFinite(min) ? min : WORKSPACE_ZOOM_MIN
+  if (!Number.isFinite(scale)) return floor
+  return Math.min(WORKSPACE_ZOOM_MAX, Math.max(floor, scale))
+}
+
+export function clampPrintPreviewScale(scale: number): number {
+  return clampWorkspaceScale(scale, WORKSPACE_PRINT_PREVIEW_ZOOM_MIN)
 }
 
 /**
  * Camera scale that makes the fitted preview's CSS size approximate the
  * paper's physical size: mm / 25.4 * 96 CSS px per inch. Width is enough
  * because the fitted box already matches the preset aspect. The result is
- * clamped to the workspace zoom range. This is an approximation, not a
- * calibrated ruler.
+ * clamped to the print-preview range [5%, 10x]. The result may sit below
+ * the 25% editing floor. This is an approximation, not a calibrated ruler.
  */
 export function workspaceScaleForPrintSize(widthMm: number, fit: Size): number {
   if (!Number.isFinite(widthMm) || widthMm <= 0 || !Number.isFinite(fit.width) || fit.width <= 0) {
     return WORKSPACE_ZOOM_FIT
   }
   const targetCssPx = (widthMm / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI
-  return clampWorkspaceScale(targetCssPx / fit.width)
+  return clampPrintPreviewScale(targetCssPx / fit.width)
 }
 
 export function fitWorkspaceSize(
@@ -107,8 +114,10 @@ export function zoomWorkspaceAt(args: {
   /** Stage-local point to keep fixed; defaults to the stage center. */
   origin?: Point
   padding?: number
+  /** Inclusive scale floor; defaults to the 25% editing minimum. */
+  minScale?: number
 }): WorkspaceCamera {
-  const scale = clampWorkspaceScale(args.nextScale)
+  const scale = clampWorkspaceScale(args.nextScale, args.minScale)
   const prev = args.camera
   const origin = args.origin ?? { x: args.stage.width / 2, y: args.stage.height / 2 }
   const relX = origin.x - (args.stage.width / 2 + prev.panX)

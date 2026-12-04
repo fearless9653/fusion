@@ -3,6 +3,7 @@ import {
   FIT_WORKSPACE_CAMERA,
   WORKSPACE_FIT_PADDING_PX,
   WORKSPACE_PRINT_PREVIEW_CSS_PPI,
+  WORKSPACE_PRINT_PREVIEW_ZOOM_MIN,
   WORKSPACE_ZOOM_FIT,
   WORKSPACE_ZOOM_MAX,
   WORKSPACE_ZOOM_MIN,
@@ -139,6 +140,25 @@ describe('zoomWorkspaceAt', () => {
       nextScale: 20,
     })
     expect(next.scale).toBe(WORKSPACE_ZOOM_MAX)
+  })
+
+  it('keeps the 25% editing floor unless a lower print-preview min is provided', () => {
+    const fit = fitWorkspaceSize(stage, 1, 1)
+    const limited = zoomWorkspaceAt({
+      camera: { scale: 1, panX: 0, panY: 0 },
+      fit,
+      stage,
+      nextScale: 0.1,
+    })
+    expect(limited.scale).toBe(WORKSPACE_ZOOM_MIN)
+    const preview = zoomWorkspaceAt({
+      camera: { scale: 1, panX: 0, panY: 0 },
+      fit,
+      stage,
+      nextScale: 0.1,
+      minScale: WORKSPACE_PRINT_PREVIEW_ZOOM_MIN,
+    })
+    expect(preview.scale).toBeCloseTo(0.1)
   })
 
   it('clamps scale to the 25% floor and recenters when zooming out about a corner', () => {
@@ -360,10 +380,14 @@ describe('workspaceScaleForPrintSize', () => {
     expect(((178 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / fit.height).toBeCloseTo(expected)
   })
 
-  it('clamps the resulting scale into the workspace zoom range', () => {
+  it('may go below the 25% edit floor but not below the 5% preview safety floor', () => {
+    const mid = workspaceScaleForPrintSize(210, { width: 4000, height: 4000 * (297 / 210) })
+    expect(mid).toBeCloseTo(((210 / 25.4) * WORKSPACE_PRINT_PREVIEW_CSS_PPI) / 4000)
+    expect(mid).toBeLessThan(WORKSPACE_ZOOM_MIN)
+    expect(mid).toBeGreaterThan(WORKSPACE_PRINT_PREVIEW_ZOOM_MIN)
     expect(workspaceScaleForPrintSize(210, { width: 10, height: 14 })).toBe(WORKSPACE_ZOOM_MAX)
-    expect(workspaceScaleForPrintSize(210, { width: 10_000, height: 14_000 })).toBe(
-      WORKSPACE_ZOOM_MIN,
+    expect(workspaceScaleForPrintSize(210, { width: 20_000, height: 28_000 })).toBe(
+      WORKSPACE_PRINT_PREVIEW_ZOOM_MIN,
     )
   })
 

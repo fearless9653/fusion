@@ -40,6 +40,7 @@ export function useWorkspaceGestures(opts: {
   cancelCellPointer: () => void
   cancelGutterDrag: () => void
   trySelectedCellWheel: (event: WheelEvent) => boolean
+  onZoomGestureEnd?: () => void
 }) {
   const { t } = useI18n()
   const { stageEl, stageSize, viewport } = opts
@@ -211,7 +212,11 @@ export function useWorkspaceGestures(opts: {
 
   function onWindowPointerUp(event: PointerEvent): void {
     pinchPointers.delete(event.pointerId)
-    if (pinchPointers.size < 2) pinch = null
+    if (pinchPointers.size >= 2) return
+    if (pinch) {
+      pinch = null
+      opts.onZoomGestureEnd?.()
+    }
   }
 
   function onGestureStart(event: Event): void {
@@ -234,6 +239,7 @@ export function useWorkspaceGestures(opts: {
 
   function onGestureEnd(event: Event): void {
     event.preventDefault()
+    opts.onZoomGestureEnd?.()
   }
 
   function addWindowListener(

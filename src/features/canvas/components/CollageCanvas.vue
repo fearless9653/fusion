@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ZoomIn, ZoomOut } from '@lucide/vue'
+import { Ruler, ZoomIn, ZoomOut } from '@lucide/vue'
 import CellChrome from '@/features/canvas/components/CellChrome.vue'
 import WatermarkPreview from '@/features/canvas/components/WatermarkPreview.vue'
 import { useGutterDrag } from '@/features/canvas/composables/useGutterDrag'
 import { useCellFileAssign } from '@/features/canvas/composables/useCellFileAssign'
 import { useCellPointerInteractions } from '@/features/canvas/composables/useCellPointerInteractions'
 import { useWatermarkPreview } from '@/features/canvas/composables/useWatermarkPreview'
+import { usePrintSizePreview } from '@/features/canvas/composables/usePrintSizePreview'
 import { useWorkspaceGestures } from '@/features/canvas/composables/useWorkspaceGestures'
 import { useWorkspaceViewport } from '@/features/canvas/composables/useWorkspaceViewport'
 import { useCollageStore } from '../collageStore'
@@ -17,6 +18,7 @@ import {
   isWorkspacePanTarget,
   shouldShowWorkspaceZoomControls,
 } from '@/features/canvas/workspaceCamera'
+import { getPrintSizePreset } from '@/features/export'
 import { useImageRegistry } from '@/features/images'
 import { artboardScale, fractionsToCssTemplate, STAGE_GAP_FILL } from '@/shared/lib'
 import { IconToolbarButton, showToast } from '@/shared/ui'
@@ -55,8 +57,11 @@ const {
   canZoomOut,
   pointerScale,
   canvasTransformStyle,
-  fitToWindow,
-  zoomStep,
+  fitToWindow: fitToWindowRaw,
+  zoomStep: zoomStepRaw,
+  zoomTo: zoomToRaw,
+  zoomWheel: zoomWheelRaw,
+  snapZoomTo,
 } = viewport
 
 const HOVER_POINTER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -82,6 +87,46 @@ const showWorkspaceZoomControls = computed(() =>
     canHover: canHoverZoomControls.value,
   }),
 )
+
+const printSizePreset = computed(() => {
+  const id = style.value.printSizeId
+  return id ? (getPrintSizePreset(id) ?? null) : null
+})
+
+const printPreview = usePrintSizePreview({
+  printPreset: printSizePreset,
+  aspectRatio: computed(() => style.value.aspectRatio),
+  fitSize,
+  viewport: {
+    camera,
+    zoomTo: zoomToRaw,
+    zoomStep: zoomStepRaw,
+    zoomWheel: zoomWheelRaw,
+    fitToWindow: fitToWindowRaw,
+    snapZoomTo,
+  },
+})
+const {
+  selected: printSizePreviewSelected,
+  onRulerClick,
+  zoomStep,
+  zoomTo,
+  zoomWheel,
+  fitToWindow,
+  endZoomGesture,
+} = printPreview
+
+const printSizeSnapLabel = computed(() => {
+  const preset = printSizePreset.value
+  if (!preset) return ''
+  const name = t(`collage.printSize.${preset.labelKey}`)
+  return t(
+    printSizePreviewSelected.value
+      ? 'collage.workspaceZoomPrintSizeActive'
+      : 'collage.workspaceZoomPrintSize',
+    { name },
+  )
+})
 
 /** Fitted preview size; camera zoom is a CSS transform on top of this box. */
 const canvasSize = computed(() => fitSize.value)
@@ -188,7 +233,14 @@ const {
 } = useWorkspaceGestures({
   stageEl,
   stageSize,
-  viewport,
+  viewport: {
+    ...viewport,
+    zoomTo,
+    zoomStep,
+    zoomWheel,
+    fitToWindow,
+  },
+  onZoomGestureEnd: endZoomGesture,
   cancelCellPointer,
   cancelGutterDrag,
   trySelectedCellWheel(event) {
@@ -435,6 +487,14 @@ onUnmounted(() => {
             @click="zoomStep(1)"
           >
             <ZoomIn class="h-4 w-4" />
+          </IconToolbarButton>
+          <IconToolbarButton
+            v-if="printSizePreset"
+            :label="printSizeSnapLabel"
+            :pressed="printSizePreviewSelected"
+            @click="onRulerClick"
+          >
+            <Ruler class="h-4 w-4" />
           </IconToolbarButton>
         </div>
       </div>

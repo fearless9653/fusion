@@ -33,6 +33,8 @@
     "workspaceZoomOut": "Zoom out workspace (Ctrl/⌘ -)",
     "workspaceZoomLevel": "{percent}%",
     "workspaceZoomLevelHint": "Workspace zoom {percent}%. Click to fit to window.",
+    "workspaceZoomPrintSize": "Preview at about print size ({name})",
+    "workspaceZoomPrintSizeActive": "Print-size preview is on ({name}). Click to turn off and fit to window.",
     "browserZoomHint": "This page is zoomed in the browser. Use the browser menu or Ctrl/⌘ 0 to restore 100% first — then those shortcuts zoom the workspace.",
     "resetStyles": "Reset styles",
     "stylePersistFailed": "Could not save style (storage full)",

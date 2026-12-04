@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import {
   FIT_WORKSPACE_CAMERA,
+  WORKSPACE_PRINT_PREVIEW_ZOOM_MIN,
   WORKSPACE_ZOOM_MAX,
   WORKSPACE_ZOOM_MIN,
   type Point,
@@ -101,6 +102,16 @@ export function useWorkspaceViewport(
     })
   }
 
+  function snapZoomTo(nextScale: number): void {
+    camera.value = zoomWorkspaceAt({
+      camera: camera.value,
+      fit: fitSize.value,
+      stage: stageSize.value,
+      nextScale,
+      minScale: WORKSPACE_PRINT_PREVIEW_ZOOM_MIN,
+    })
+  }
+
   function pan(dx: number, dy: number): void {
     camera.value = panWorkspaceBy(camera.value, fitSize.value, stageSize.value, dx, dy)
   }
@@ -128,6 +139,7 @@ export function useWorkspaceViewport(
     zoomStep,
     zoomWheel,
     zoomTo,
+    snapZoomTo,
     pan,
     setPan,
   }
